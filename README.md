@@ -24,7 +24,7 @@ Git хранит рабочие исходники диаграмм и исто�
 | Артефакт | Файл |
 | --- | --- |
 | Дерево целей | [goal_tree.drawio](Приложения/goal_tree.drawio) |
-| Дерево метрик и связь с проблемами AS IS | [gpu_metrics_tree.drawio](Приложения/gpu_metrics_tree.drawio) |
+| Дерево метрик GPU с ключевым показателем | [gpu_metrics_tree.drawio](Приложения/gpu_metrics_tree.drawio) |
 | Диаграмма Исикавы | [Диаграмма Исикавы.drawio](Приложения/Диаграмма%20Исикавы.drawio) |
 | Прецеденты и макеты отчётности | [gpu_reporting.drawio](Приложения/gpu_reporting.drawio) |
 | Прецеденты отчётности и события логирования | [gpu_reporting_logs.drawio](Приложения/gpu_reporting_logs.drawio) |
