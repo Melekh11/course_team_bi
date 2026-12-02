@@ -1,76 +1,75 @@
-<?xml version='1.0' encoding='utf-8'?>
-<mxfile host="app.diagrams.net">
+<mxfile host="Electron">
   <diagram id="gpu-goals" name="Дерево целей">
-    <mxGraphModel page="1" pageScale="1" pageWidth="1270" pageHeight="850" grid="1" gridSize="10" guides="1" connect="1" arrows="1" fold="1" background="#ffffff">
+    <mxGraphModel dx="1567" dy="1169" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1270" pageHeight="850" background="#ffffff" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="main" value="Спроектировать систему распределения&#10;и квотирования GPU для ML-команд" style="rounded=1;arcSize=14;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=34;fontColor=#ffffff;fontStyle=1;fillColor=#142847;strokeColor=#142847;strokeWidth=1.5;spacing=8;" vertex="1" parent="1">
-          <mxGeometry as="geometry" x="225" y="35" width="820" height="125" />
+        <mxCell id="main" parent="1" style="rounded=1;arcSize=14;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=34;fontColor=#ffffff;fontStyle=1;fillColor=#142847;strokeColor=#142847;strokeWidth=1.5;spacing=8;" value="Спроектировать систему распределения&#xa;и квотирования GPU для ML-команд" vertex="1">
+          <mxGeometry height="125" width="820" x="225" y="35" as="geometry" />
         </mxCell>
-        <mxCell id="goal1" value="Сократить ручные действия&#10;и ожидание" style="rounded=1;arcSize=14;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=25;fontColor=#182744;fontStyle=1;fillColor=#e3edff;strokeColor=#b3caf6;strokeWidth=1.5;spacing=8;" vertex="1" parent="1">
-          <mxGeometry as="geometry" x="25" y="229" width="380" height="117" />
+        <mxCell id="goal1" parent="1" style="rounded=1;arcSize=14;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=25;fontColor=#182744;fontStyle=1;fillColor=#e3edff;strokeColor=#b3caf6;strokeWidth=1.5;spacing=8;" value="Сократить ручные действия&#xa;и ожидание" vertex="1">
+          <mxGeometry height="117" width="380" x="25" y="229" as="geometry" />
         </mxCell>
-        <mxCell id="action1" value="Что меняется&#10;&#10;Проверять допуск и сохранять&#10;запрос в очереди" style="rounded=1;arcSize=14;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=22;fontColor=#182744;fontStyle=0;fillColor=#ffffff;strokeColor=#b3caf6;strokeWidth=1.5;spacing=8;" vertex="1" parent="1">
-          <mxGeometry as="geometry" x="25" y="401" width="380" height="140" />
+        <mxCell id="action1" parent="1" style="rounded=1;arcSize=14;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=22;fontColor=#182744;fontStyle=0;fillColor=#ffffff;strokeColor=#b3caf6;strokeWidth=1.5;spacing=8;" value="Что меняется&#xa;&#xa;Проверять допуск и сохранять&#xa;запрос в очереди" vertex="1">
+          <mxGeometry height="140" width="380" x="25" y="401" as="geometry" />
         </mxCell>
-        <mxCell id="measure1" value="Как проверяется&#10;&#10;Ручные действия&#10;P90 ожидания&#10;Причины отказов" style="rounded=1;arcSize=14;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=22;fontColor=#182744;fontStyle=0;fillColor=#ffffff;strokeColor=#b3caf6;strokeWidth=1.5;spacing=8;" vertex="1" parent="1">
-          <mxGeometry as="geometry" x="25" y="596" width="380" height="171" />
+        <mxCell id="measure1" parent="1" style="rounded=1;arcSize=14;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=22;fontColor=#182744;fontStyle=0;fillColor=#ffffff;strokeColor=#b3caf6;strokeWidth=1.5;spacing=8;" value="Как проверяется&#xa;&#xa;Ручные действия&#xa;Причины отказов" vertex="1">
+          <mxGeometry height="171" width="380" x="25" y="596" as="geometry" />
         </mxCell>
-        <mxCell id="main-goal1" edge="1" parent="1" source="main" target="goal1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=none;html=0;strokeColor=#6b819e;strokeWidth=2;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
-          <mxGeometry as="geometry" relative="1">
+        <mxCell id="main-goal1" edge="1" parent="1" source="main" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=none;html=0;strokeColor=#6b819e;strokeWidth=2;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="goal1">
+          <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="635" y="192" />
               <mxPoint x="215" y="192" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="goal1-action1" edge="1" parent="1" source="goal1" target="action1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=none;html=0;strokeColor=#6b819e;strokeWidth=2;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
-          <mxGeometry as="geometry" relative="1" />
+        <mxCell id="goal1-action1" edge="1" parent="1" source="goal1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=none;html=0;strokeColor=#6b819e;strokeWidth=2;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="action1">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="action1-measure1" edge="1" parent="1" source="action1" target="measure1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=none;html=0;strokeColor=#6b819e;strokeWidth=2;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
-          <mxGeometry as="geometry" relative="1" />
+        <mxCell id="action1-measure1" edge="1" parent="1" source="action1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=none;html=0;strokeColor=#6b819e;strokeWidth=2;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="measure1">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="goal2" value="Учитывать квоты&#10;и приоритеты" style="rounded=1;arcSize=14;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=25;fontColor=#182744;fontStyle=1;fillColor=#e0f3ef;strokeColor=#aad6cc;strokeWidth=1.5;spacing=8;" vertex="1" parent="1">
-          <mxGeometry as="geometry" x="445" y="229" width="380" height="117" />
+        <mxCell id="goal2" parent="1" style="rounded=1;arcSize=14;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=25;fontColor=#182744;fontStyle=1;fillColor=#e0f3ef;strokeColor=#aad6cc;strokeWidth=1.5;spacing=8;" value="Учитывать квоты&#xa;и приоритеты" vertex="1">
+          <mxGeometry height="117" width="380" x="445" y="229" as="geometry" />
         </mxCell>
-        <mxCell id="action2" value="Что меняется&#10;&#10;Резервировать часы и&#10;распределять GPU по правилам" style="rounded=1;arcSize=14;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=22;fontColor=#182744;fontStyle=0;fillColor=#ffffff;strokeColor=#aad6cc;strokeWidth=1.5;spacing=8;" vertex="1" parent="1">
-          <mxGeometry as="geometry" x="445" y="401" width="380" height="140" />
+        <mxCell id="action2" parent="1" style="rounded=1;arcSize=14;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=22;fontColor=#182744;fontStyle=0;fillColor=#ffffff;strokeColor=#aad6cc;strokeWidth=1.5;spacing=8;" value="Что меняется&#xa;&#xa;Резервировать часы и&#xa;распределять GPU по правилам" vertex="1">
+          <mxGeometry height="140" width="380" x="445" y="401" as="geometry" />
         </mxCell>
-        <mxCell id="measure2" value="Как проверяется&#10;&#10;Остаток квоты&#10;Использование квоты&#10;Решения в конфликте" style="rounded=1;arcSize=14;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=22;fontColor=#182744;fontStyle=0;fillColor=#ffffff;strokeColor=#aad6cc;strokeWidth=1.5;spacing=8;" vertex="1" parent="1">
-          <mxGeometry as="geometry" x="445" y="596" width="380" height="171" />
+        <mxCell id="measure2" parent="1" style="rounded=1;arcSize=14;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=22;fontColor=#182744;fontStyle=0;fillColor=#ffffff;strokeColor=#aad6cc;strokeWidth=1.5;spacing=8;" value="Как проверяется&#xa;&#xa;Остаток квоты&#xa;Использование квоты&#xa;Решения в конфликте" vertex="1">
+          <mxGeometry height="171" width="380" x="445" y="596" as="geometry" />
         </mxCell>
-        <mxCell id="main-goal2" edge="1" parent="1" source="main" target="goal2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=none;html=0;strokeColor=#6b819e;strokeWidth=2;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
-          <mxGeometry as="geometry" relative="1" />
+        <mxCell id="main-goal2" edge="1" parent="1" source="main" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=none;html=0;strokeColor=#6b819e;strokeWidth=2;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="goal2">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="goal2-action2" edge="1" parent="1" source="goal2" target="action2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=none;html=0;strokeColor=#6b819e;strokeWidth=2;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
-          <mxGeometry as="geometry" relative="1" />
+        <mxCell id="goal2-action2" edge="1" parent="1" source="goal2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=none;html=0;strokeColor=#6b819e;strokeWidth=2;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="action2">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="action2-measure2" edge="1" parent="1" source="action2" target="measure2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=none;html=0;strokeColor=#6b819e;strokeWidth=2;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
-          <mxGeometry as="geometry" relative="1" />
+        <mxCell id="action2-measure2" edge="1" parent="1" source="action2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=none;html=0;strokeColor=#6b819e;strokeWidth=2;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="measure2">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="goal3" value="Сократить простой&#10;и видеть загрузку" style="rounded=1;arcSize=14;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=25;fontColor=#182744;fontStyle=1;fillColor=#f9ecd9;strokeColor=#e6c69a;strokeWidth=1.5;spacing=8;" vertex="1" parent="1">
-          <mxGeometry as="geometry" x="865" y="229" width="380" height="117" />
+        <mxCell id="goal3" parent="1" style="rounded=1;arcSize=14;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=25;fontColor=#182744;fontStyle=1;fillColor=#f9ecd9;strokeColor=#e6c69a;strokeWidth=1.5;spacing=8;" value="Сократить простой&#xa;и видеть загрузку" vertex="1">
+          <mxGeometry height="117" width="380" x="865" y="229" as="geometry" />
         </mxCell>
-        <mxCell id="action3" value="Что меняется&#10;&#10;Измерять выделение и&#10;возвращать GPU при простое" style="rounded=1;arcSize=14;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=22;fontColor=#182744;fontStyle=0;fillColor=#ffffff;strokeColor=#e6c69a;strokeWidth=1.5;spacing=8;" vertex="1" parent="1">
-          <mxGeometry as="geometry" x="865" y="401" width="380" height="140" />
+        <mxCell id="action3" parent="1" style="rounded=1;arcSize=14;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=22;fontColor=#182744;fontStyle=0;fillColor=#ffffff;strokeColor=#e6c69a;strokeWidth=1.5;spacing=8;" value="Что меняется&#xa;&#xa;Измерять выделение и&#xa;возвращать GPU при простое" vertex="1">
+          <mxGeometry height="140" width="380" x="865" y="401" as="geometry" />
         </mxCell>
-        <mxCell id="measure3" value="Как проверяется&#10;&#10;Часы простоя&#10;Загрузка GPU&#10;Покрытие телеметрией" style="rounded=1;arcSize=14;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=22;fontColor=#182744;fontStyle=0;fillColor=#ffffff;strokeColor=#e6c69a;strokeWidth=1.5;spacing=8;" vertex="1" parent="1">
-          <mxGeometry as="geometry" x="865" y="596" width="380" height="171" />
+        <mxCell id="measure3" parent="1" style="rounded=1;arcSize=14;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=22;fontColor=#182744;fontStyle=0;fillColor=#ffffff;strokeColor=#e6c69a;strokeWidth=1.5;spacing=8;" value="Как проверяется&#xa;&#xa;Часы простоя&#xa;Загрузка GPU&#xa;Покрытие телеметрией" vertex="1">
+          <mxGeometry height="171" width="380" x="865" y="596" as="geometry" />
         </mxCell>
-        <mxCell id="main-goal3" edge="1" parent="1" source="main" target="goal3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=none;html=0;strokeColor=#6b819e;strokeWidth=2;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
-          <mxGeometry as="geometry" relative="1">
+        <mxCell id="main-goal3" edge="1" parent="1" source="main" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=none;html=0;strokeColor=#6b819e;strokeWidth=2;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="goal3">
+          <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="635" y="192" />
               <mxPoint x="1055" y="192" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="goal3-action3" edge="1" parent="1" source="goal3" target="action3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=none;html=0;strokeColor=#6b819e;strokeWidth=2;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
-          <mxGeometry as="geometry" relative="1" />
+        <mxCell id="goal3-action3" edge="1" parent="1" source="goal3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=none;html=0;strokeColor=#6b819e;strokeWidth=2;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="action3">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="action3-measure3" edge="1" parent="1" source="action3" target="measure3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=none;html=0;strokeColor=#6b819e;strokeWidth=2;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
-          <mxGeometry as="geometry" relative="1" />
+        <mxCell id="action3-measure3" edge="1" parent="1" source="action3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=none;html=0;strokeColor=#6b819e;strokeWidth=2;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="measure3">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

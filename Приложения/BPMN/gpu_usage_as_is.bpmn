@@ -7,9 +7,9 @@
     <bpmn:messageFlow id="Msg_AllocateResult" name="Выделенные GPU или отказ" sourceRef="Participant_Cluster" targetRef="Task_TryAllocate" />
     <bpmn:messageFlow id="Msg_Release" name="Запрос освобождения GPU" sourceRef="Task_ReleaseGPU" targetRef="Participant_Cluster" />
     <bpmn:messageFlow id="Msg_RightsResult" name="Статус доступа и лимит" sourceRef="Participant_Cluster" targetRef="Task_CheckAccess" />
-    <bpmn:messageFlow id="Msg_RightsRequest" name="Запрос прав и лимита" sourceRef="Task_CheckAccess" targetRef="Participant_Cluster" />
+    <bpmn:messageFlow id="Msg_RightsRequest" name="Запрос прав (хардкод) и лимита" sourceRef="Task_CheckAccess" targetRef="Participant_Cluster" />
     <bpmn:textAnnotation id="Note_Limit">
-      <bpmn:text>Сумма GPU по всем активным ноутбукам после запуска должна укладываться в лимит (обычно 5 GPU). Источник данных о занятых GPU уточняется.</bpmn:text>
+      <bpmn:text>Мне кажется удалить , тк сейчас понятия лимитов нет</bpmn:text>
     </bpmn:textAnnotation>
     <bpmn:association id="Association_Note_Limit" associationDirection="None" sourceRef="Task_CheckLimit" targetRef="Note_Limit" />
     <bpmn:textAnnotation id="Note_Immediate">
@@ -20,11 +20,15 @@
       <bpmn:text>Запущенные среды сохраняют выделенные GPU до освобождения.</bpmn:text>
     </bpmn:textAnnotation>
     <bpmn:association id="Association_Note_NoPreemption" associationDirection="None" sourceRef="Task_StartRuntime" targetRef="Note_NoPreemption" />
+    <bpmn:textAnnotation id="Note_FreeGPUHistory_AsIs">
+      <bpmn:text>GPU-кластер хранит историю числа свободных GPU. Каждая запись содержит отметку времени и число свободных GPU.</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Association_Note_FreeGPUHistory_AsIs" associationDirection="None" sourceRef="Participant_Cluster" targetRef="Note_FreeGPUHistory_AsIs" />
   </bpmn:collaboration>
   <bpmn:process id="Process_GPU_Usage" name="Использование GPU-ресурсов · AS IS" isExecutable="false">
-    <bpmn:documentation>Один экземпляр описывает попытку запуска и, при успехе, жизненный цикл GPU-среды одного ноутбука. При превышении установленного лимита или нехватке свободных GPU Colab сразу возвращает отказ. Новый запуск инициирует сотрудник. Действующие среды сохраняют выделенные GPU до освобождения. Приоритеты при конкурирующих запусках не подтверждены. Точная формулировка сообщения о нехватке GPU требует сверки с интерфейсом. Внешние пулы обозначают логические точки взаимодействия. Хранилище прав известно по модели предоставления доступа. Способ получения прав и лимита в Colab, компонент управления GPU-кластером и источник данных об активных ноутбуках требуют сверки с фактической архитектурой.</bpmn:documentation>
+    <bpmn:documentation>Один экземпляр описывает попытку запуска и, при успехе, жизненный цикл GPU-среды одного ноутбука. При превышении установленного лимита или нехватке свободных GPU Colab сразу возвращает отказ. Новый запуск инициирует сотрудник. Действующие среды сохраняют выделенные GPU до освобождения. Приоритеты при конкурирующих запусках не подтверждены. Точная формулировка сообщения о нехватке GPU требует сверки с интерфейсом. Внешние пулы обозначают логические точки взаимодействия. Хранилище прав известно по модели предоставления доступа. Способ получения прав и лимита в Colab, компонент управления GPU-кластером и источник данных об активных ноутбуках требуют сверки с фактической архитектурой. GPU-кластер хранит историю числа свободных GPU. Каждая запись содержит отметку времени и число свободных GPU. Администратор использует историю при согласовании доступа.</bpmn:documentation>
     <bpmn:laneSet id="LaneSet_GPU_Usage">
-      <bpmn:lane id="Lane_Colab" name="Корпоративный Colab">
+      <bpmn:lane id="Lane_Colab" name="Корпоративный jupyter server">
         <bpmn:flowNodeRef>Task_CheckAccess</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Gateway_AccessActive</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Task_CheckLimit</bpmn:flowNodeRef>
@@ -203,12 +207,14 @@
     <bpmndi:BPMNPlane id="Plane_GPU_Usage" bpmnElement="Collaboration_GPU_Usage">
       <bpmndi:BPMNShape id="Participant_GPU_Usage_di" bpmnElement="Participant_GPU_Usage" isHorizontal="true">
         <dc:Bounds x="160" y="75" width="2790" height="655" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Lane_Colab_di" bpmnElement="Lane_Colab" isHorizontal="true">
-        <dc:Bounds x="190" y="398" width="2760" height="332" />
+        <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Lane_Employee_di" bpmnElement="Lane_Employee" isHorizontal="true">
         <dc:Bounds x="190" y="75" width="2760" height="323" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Colab_di" bpmnElement="Lane_Colab" isHorizontal="true">
+        <dc:Bounds x="190" y="398" width="2760" height="332" />
+        <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Start_NeedGPU_di" bpmnElement="Start_NeedGPU">
         <dc:Bounds x="227" y="326" width="36" height="36" />
@@ -233,6 +239,7 @@
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Call_RequestAccess_di" bpmnElement="Call_RequestAccess">
         <dc:Bounds x="873" y="232" width="170" height="76" />
+        <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Gateway_AccessGranted_di" bpmnElement="Gateway_AccessGranted" isMarkerVisible="true">
         <dc:Bounds x="1074" y="245" width="50" height="50" />
@@ -309,18 +316,14 @@
           <dc:Bounds x="2828" y="590" width="106" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Note_Limit_di" bpmnElement="Note_Limit">
-        <dc:Bounds x="879" y="652" width="285" height="69" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Note_Immediate_di" bpmnElement="Note_Immediate">
-        <dc:Bounds x="1667" y="133" width="291" height="44" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Note_NoPreemption_di" bpmnElement="Note_NoPreemption">
-        <dc:Bounds x="1540" y="652" width="266" height="43" />
-      </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="Flow_Need_di" bpmnElement="Flow_Need">
         <di:waypoint x="263" y="344" />
         <di:waypoint x="305" y="344" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_BackToStart_di" bpmnElement="Flow_BackToStart">
+        <di:waypoint x="1030" y="126" />
+        <di:waypoint x="330" y="126" />
+        <di:waypoint x="330" y="319" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_RequestStart_di" bpmnElement="Flow_RequestStart">
         <di:waypoint x="355" y="344" />
@@ -371,10 +374,13 @@
           <dc:Bounds x="1107" y="198" width="28" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_BackToStart_di" bpmnElement="Flow_BackToStart">
-        <di:waypoint x="1030" y="126" />
-        <di:waypoint x="330" y="126" />
-        <di:waypoint x="330" y="319" />
+      <bpmndi:BPMNEdge id="Flow_Retry_di" bpmnElement="Flow_Retry">
+        <di:waypoint x="2085" y="245" />
+        <di:waypoint x="2085" y="126" />
+        <di:waypoint x="1080" y="126" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2094" y="173" width="28" height="14" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_LimitChecked_di" bpmnElement="Flow_LimitChecked">
         <di:waypoint x="1070" y="560" />
@@ -395,6 +401,12 @@
           <dc:Bounds x="1175" y="536" width="35" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_LimitRefusal_di" bpmnElement="Flow_LimitRefusal">
+        <di:waypoint x="1290" y="429" />
+        <di:waypoint x="1290" y="204" />
+        <di:waypoint x="1817" y="204" />
+        <di:waypoint x="1817" y="245" />
+      </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_AllocationChecked_di" bpmnElement="Flow_AllocationChecked">
         <di:waypoint x="1405" y="560" />
         <di:waypoint x="1450" y="560" />
@@ -414,12 +426,6 @@
           <dc:Bounds x="1515" y="536" width="30" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_LimitRefusal_di" bpmnElement="Flow_LimitRefusal">
-        <di:waypoint x="1290" y="429" />
-        <di:waypoint x="1290" y="204" />
-        <di:waypoint x="1817" y="204" />
-        <di:waypoint x="1817" y="245" />
-      </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_CapacityRefusal_di" bpmnElement="Flow_CapacityRefusal">
         <di:waypoint x="1655" y="429" />
         <di:waypoint x="1655" y="270" />
@@ -438,14 +444,6 @@
         <di:waypoint x="2230" y="270" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="2148" y="245" width="35" height="14" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_Retry_di" bpmnElement="Flow_Retry">
-        <di:waypoint x="2085" y="245" />
-        <di:waypoint x="2085" y="126" />
-        <di:waypoint x="1080" y="126" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="2094" y="173" width="28" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_RuntimeReady_di" bpmnElement="Flow_RuntimeReady">
@@ -468,35 +466,19 @@
         <di:waypoint x="2827" y="560" />
         <di:waypoint x="2863" y="560" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Association_Note_Limit_di" bpmnElement="Association_Note_Limit">
-        <di:waypoint x="990" y="604" />
-        <di:waypoint x="990" y="652" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Association_Note_Immediate_di" bpmnElement="Association_Note_Immediate">
-        <di:waypoint x="1953" y="232" />
-        <di:waypoint x="1953" y="177" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Association_Note_NoPreemption_di" bpmnElement="Association_Note_NoPreemption">
-        <di:waypoint x="1650" y="598" />
-        <di:waypoint x="1650" y="652" />
-      </bpmndi:BPMNEdge>
       <bpmndi:BPMNShape id="Participant_Cluster_di" bpmnElement="Participant_Cluster" isHorizontal="true">
         <dc:Bounds x="160" y="790" width="2790" height="62" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNEdge id="Msg_RightsRequest_di" bpmnElement="Msg_RightsRequest">
-        <di:waypoint x="650" y="598" />
-        <di:waypoint x="650" y="790" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="512" y="751" width="132" height="14" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Msg_RightsResult_di" bpmnElement="Msg_RightsResult">
-        <di:waypoint x="723" y="780" />
-        <di:waypoint x="723" y="598" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="730" y="751" width="142" height="14" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Note_Limit_di" bpmnElement="Note_Limit">
+        <dc:Bounds x="879" y="652" width="287" height="43" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Note_Immediate_di" bpmnElement="Note_Immediate">
+        <dc:Bounds x="1808" y="140" width="291" height="44" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Note_NoPreemption_di" bpmnElement="Note_NoPreemption">
+        <dc:Bounds x="1540" y="652" width="266" height="43" />
+      </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="Msg_Allocate_di" bpmnElement="Msg_Allocate">
         <di:waypoint x="1266" y="598" />
         <di:waypoint x="1266" y="790" />
@@ -517,6 +499,39 @@
         <bpmndi:BPMNLabel>
           <dc:Bounds x="2563" y="747" width="143" height="14" />
         </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_RightsResult_di" bpmnElement="Msg_RightsResult">
+        <di:waypoint x="723" y="780" />
+        <di:waypoint x="723" y="598" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="730" y="751" width="142" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_RightsRequest_di" bpmnElement="Msg_RightsRequest">
+        <di:waypoint x="650" y="598" />
+        <di:waypoint x="650" y="790" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="516" y="751" width="125" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_Note_Limit_di" bpmnElement="Association_Note_Limit">
+        <di:waypoint x="990" y="604" />
+        <di:waypoint x="990" y="652" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_Note_Immediate_di" bpmnElement="Association_Note_Immediate">
+        <di:waypoint x="1893" y="232" />
+        <di:waypoint x="1816" y="184" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_Note_NoPreemption_di" bpmnElement="Association_Note_NoPreemption">
+        <di:waypoint x="1650" y="598" />
+        <di:waypoint x="1650" y="652" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Note_FreeGPUHistory_AsIs_di" bpmnElement="Note_FreeGPUHistory_AsIs">
+        <dc:Bounds x="495" y="889" width="308" height="54" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Association_Note_FreeGPUHistory_AsIs_di" bpmnElement="Association_Note_FreeGPUHistory_AsIs">
+        <di:waypoint x="649" y="852" />
+        <di:waypoint x="649" y="889" />
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>

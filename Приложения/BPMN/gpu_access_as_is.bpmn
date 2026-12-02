@@ -2,6 +2,9 @@
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_GPU_Access" targetNamespace="urn:team-course:bpmn:gpu-access" exporter="Camunda Modeler" exporterVersion="5.54.0">
   <bpmn:dataStore id="Store_OrgStructure" name="БД оргструктуры" />
   <bpmn:dataStore id="Store_AccessRights" name="БД прав доступа" />
+  <bpmn:dataStore id="Store_FreeGPUHistory_AsIs" name="История числа свободных GPU">
+    <bpmn:documentation>Лог GPU-кластера с отметкой времени и числом свободных GPU на момент замера.</bpmn:documentation>
+  </bpmn:dataStore>
   <bpmn:collaboration id="Collaboration_GPU_Access">
     <bpmn:participant id="Pool_AD" name="Active Directory (AD)" />
     <bpmn:participant id="Pool_Tickets" name="Система тикетов" />
@@ -31,17 +34,13 @@
       <bpmn:text>Лид — наблюдатель.</bpmn:text>
     </bpmn:textAnnotation>
     <bpmn:association id="Association_Note_LeadWatcher" associationDirection="None" sourceRef="Task_AssignClusterAdmin" targetRef="Note_LeadWatcher" />
-    <bpmn:textAnnotation id="Note_WeeklyData">
-      <bpmn:text>Источник данных о загрузке и отказах за неделю уточняется.</bpmn:text>
+    <bpmn:textAnnotation id="TextAnnotation_1jokdux">
+      <bpmn:text>опционально: информация о  выделяемых лимитах</bpmn:text>
     </bpmn:textAnnotation>
-    <bpmn:association id="Association_Note_WeeklyData" associationDirection="None" sourceRef="Subprocess_AssessCluster" targetRef="Note_WeeklyData" />
-    <bpmn:textAnnotation id="Note_DefaultLimit">
-      <bpmn:text>Рабочее допущение: до 5 GPU без отдельного запроса, пока действует роль AD.</bpmn:text>
-    </bpmn:textAnnotation>
-    <bpmn:association id="Association_Note_DefaultLimit" associationDirection="None" sourceRef="Task_StandardLimit" targetRef="Note_DefaultLimit" />
+    <bpmn:association id="Association_07v61li" associationDirection="None" sourceRef="Task_AssignClusterAdmin" targetRef="TextAnnotation_1jokdux" />
   </bpmn:collaboration>
   <bpmn:process id="Process_GPU_Access" name="Предоставление доступа к GPU-ресурсам · AS IS" isExecutable="false">
-    <bpmn:documentation>Модель согласования и выдачи права доступа. Фактическое выделение GPU и запуск среды относятся к процессу использования GPU-ресурсов. Основание модели — уточнённый сценарий. Источники сведений за прошлую неделю, базовый лимит и порядок повторной подачи требуют подтверждения для AS IS. Пулы показывают функции участвующих ИС, конкретные интеграции и реализация хранилищ подлежат уточнению.</bpmn:documentation>
+    <bpmn:documentation>Модель согласования и выдачи права доступа. Администратор оценивает доступность по истории числа свободных GPU. Фактическое выделение GPU и запуск среды относятся к процессу использования GPU-ресурсов. Базовый лимит и порядок повторной подачи требуют подтверждения для AS IS. Пулы показывают функции участвующих ИС.</bpmn:documentation>
     <bpmn:laneSet id="LaneSet_GPU_Access">
       <bpmn:lane id="Lane_Admin" name="Ответственный за GPU-кластер">
         <bpmn:flowNodeRef>Gateway_ClusterCapacity</bpmn:flowNodeRef>
@@ -82,7 +81,7 @@
         <bpmn:flowNodeRef>Task_RequestGPU</bpmn:flowNodeRef>
       </bpmn:lane>
     </bpmn:laneSet>
-    <bpmn:startEvent id="Start_Need" name="Возникла потребность в GPU">
+    <bpmn:startEvent id="Start_Need" name="Возникла потребность в получении доступа к GPU">
       <bpmn:outgoing>Flow_Start</bpmn:outgoing>
     </bpmn:startEvent>
     <bpmn:exclusiveGateway id="Gateway_RequestMerge" gatewayDirection="Converging">
@@ -186,13 +185,18 @@
       <bpmn:startEvent id="Start_Assessment">
         <bpmn:outgoing>Flow_Evaluate</bpmn:outgoing>
       </bpmn:startEvent>
-      <bpmn:userTask id="Task_AssessLoad" name="Оценить среднюю нагрузку и отказы за неделю">
-        <bpmn:documentation>Администратор вручную оценивает среднюю загрузку и число отказов в использовании GPU за предыдущую неделю. Источник этих показателей требует уточнения.</bpmn:documentation>
+      <bpmn:userTask id="Task_AssessLoad" name="Оценить доступность по истории свободных GPU">
+        <bpmn:documentation>Администратор просматривает журнал за предыдущую неделю. В журнале сохранены только время замера и число свободных GPU. По этим данным администратор оценивает, сколько GPU обычно доступно в кластере.</bpmn:documentation>
         <bpmn:incoming>Flow_Evaluate</bpmn:incoming>
         <bpmn:outgoing>Flow_Compare</bpmn:outgoing>
+        <bpmn:property id="Data_ReadFreeGPUHistory_AsIs_Input" name="История доступности" />
+        <bpmn:dataInputAssociation id="Data_ReadFreeGPUHistory_AsIs">
+          <bpmn:sourceRef>Ref_FreeGPUHistory_AsIs</bpmn:sourceRef>
+          <bpmn:targetRef>Data_ReadFreeGPUHistory_AsIs_Input</bpmn:targetRef>
+        </bpmn:dataInputAssociation>
       </bpmn:userTask>
       <bpmn:task id="Task_CompareCapacity" name="Сопоставить оценку с запросом">
-        <bpmn:documentation>Сопоставить ожидаемую нагрузку из заявки с возможностями кластера.</bpmn:documentation>
+        <bpmn:documentation>Сопоставить запрошенное число GPU с историей доступности кластера.</bpmn:documentation>
         <bpmn:incoming>Flow_Compare</bpmn:incoming>
         <bpmn:outgoing>Flow_Assessed</bpmn:outgoing>
       </bpmn:task>
@@ -202,6 +206,7 @@
       <bpmn:sequenceFlow id="Flow_Evaluate" sourceRef="Start_Assessment" targetRef="Task_AssessLoad" />
       <bpmn:sequenceFlow id="Flow_Compare" sourceRef="Task_AssessLoad" targetRef="Task_CompareCapacity" />
       <bpmn:sequenceFlow id="Flow_Assessed" sourceRef="Task_CompareCapacity" targetRef="End_Assessment" />
+      <bpmn:dataStoreReference id="Ref_FreeGPUHistory_AsIs" name="История числа свободных GPU" dataStoreRef="Store_FreeGPUHistory_AsIs" />
     </bpmn:subProcess>
     <bpmn:exclusiveGateway id="Gateway_ClusterCapacity" name="Кластер выдержит нагрузку?" gatewayDirection="Diverging" default="Flow_ClusterReject">
       <bpmn:incoming>Flow_AssessmentDecision</bpmn:incoming>
@@ -337,22 +342,22 @@
       <bpmndi:BPMNShape id="Pool_Organization_di" bpmnElement="Pool_Organization" isHorizontal="true">
         <dc:Bounds x="155" y="180" width="3720" height="1030" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Lane_Admin_di" bpmnElement="Lane_Admin" isHorizontal="true">
-        <dc:Bounds x="185" y="746" width="3690" height="464" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Lane_Owner_di" bpmnElement="Lane_Owner" isHorizontal="true">
-        <dc:Bounds x="185" y="562" width="3690" height="184" />
+      <bpmndi:BPMNShape id="Lane_Employee_di" bpmnElement="Lane_Employee" isHorizontal="true">
+        <dc:Bounds x="185" y="180" width="3690" height="255" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Lane_Lead_di" bpmnElement="Lane_Lead" isHorizontal="true">
         <dc:Bounds x="185" y="435" width="3690" height="127" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Lane_Employee_di" bpmnElement="Lane_Employee" isHorizontal="true">
-        <dc:Bounds x="185" y="180" width="3690" height="255" />
+      <bpmndi:BPMNShape id="Lane_Owner_di" bpmnElement="Lane_Owner" isHorizontal="true">
+        <dc:Bounds x="185" y="562" width="3690" height="184" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Admin_di" bpmnElement="Lane_Admin" isHorizontal="true">
+        <dc:Bounds x="185" y="746" width="3690" height="464" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Start_Need_di" bpmnElement="Start_Need">
         <dc:Bounds x="215" y="322" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="188" y="365" width="95" height="40" />
+          <dc:Bounds x="198" y="365" width="76" height="53" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Gateway_RequestMerge_di" bpmnElement="Gateway_RequestMerge" isMarkerVisible="true">
@@ -399,6 +404,7 @@
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_OrgCheck_di" bpmnElement="Task_OrgCheck">
         <dc:Bounds x="1880" y="597" width="152" height="76" />
+        <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Gateway_OwnerDecision_di" bpmnElement="Gateway_OwnerDecision" isMarkerVisible="true">
         <dc:Bounds x="2060" y="610" width="50" height="50" />
@@ -408,10 +414,38 @@
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_AssignClusterAdmin_di" bpmnElement="Task_AssignClusterAdmin">
         <dc:Bounds x="2133" y="597" width="168" height="76" />
+        <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_RecordOwnerRefusal_di" bpmnElement="Task_RecordOwnerRefusal">
         <dc:Bounds x="2133" y="686" width="168" height="50" />
       </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Subprocess_AssessCluster_di" bpmnElement="Subprocess_AssessCluster" isExpanded="true">
+        <dc:Bounds x="2338" y="849" width="442" height="235" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_Assessment_di" bpmnElement="Start_Assessment">
+        <dc:Bounds x="2357" y="903" width="34" height="34" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_AssessLoad_di" bpmnElement="Task_AssessLoad">
+        <dc:Bounds x="2411" y="882" width="151" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_CompareCapacity_di" bpmnElement="Task_CompareCapacity">
+        <dc:Bounds x="2580" y="882" width="143" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Assessment_di" bpmnElement="End_Assessment">
+        <dc:Bounds x="2731" y="903" width="34" height="34" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_Evaluate_di" bpmnElement="Flow_Evaluate">
+        <di:waypoint x="2391" y="920" />
+        <di:waypoint x="2411" y="920" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Compare_di" bpmnElement="Flow_Compare">
+        <di:waypoint x="2562" y="920" />
+        <di:waypoint x="2580" y="920" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Assessed_di" bpmnElement="Flow_Assessed">
+        <di:waypoint x="2723" y="920" />
+        <di:waypoint x="2731" y="920" />
+      </bpmndi:BPMNEdge>
       <bpmndi:BPMNShape id="Gateway_ClusterCapacity_di" bpmnElement="Gateway_ClusterCapacity" isMarkerVisible="true">
         <dc:Bounds x="2810" y="895" width="50" height="50" />
         <bpmndi:BPMNLabel>
@@ -442,11 +476,12 @@
       <bpmndi:BPMNShape id="Gateway_AboveDefault_di" bpmnElement="Gateway_AboveDefault" isMarkerVisible="true">
         <dc:Bounds x="2930" y="895" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="2894" y="865" width="122" height="27" />
+          <dc:Bounds x="2905" y="865" width="101" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_StandardLimit_di" bpmnElement="Task_StandardLimit">
         <dc:Bounds x="3021" y="882" width="159" height="76" />
+        <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_IncreaseLimit_di" bpmnElement="Task_IncreaseLimit">
         <dc:Bounds x="3021" y="1009" width="159" height="76" />
@@ -456,6 +491,7 @@
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_GrantRights_di" bpmnElement="Task_GrantRights">
         <dc:Bounds x="3294" y="882" width="158" height="76" />
+        <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_Approve_di" bpmnElement="Task_Approve">
         <dc:Bounds x="3500" y="880" width="167" height="80" />
@@ -485,33 +521,6 @@
           <dc:Bounds x="3360" y="1029" width="113" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Subprocess_AssessCluster_di" bpmnElement="Subprocess_AssessCluster" isExpanded="true">
-        <dc:Bounds x="2338" y="849" width="442" height="142" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Start_Assessment_di" bpmnElement="Start_Assessment">
-        <dc:Bounds x="2357" y="903" width="34" height="34" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Task_AssessLoad_di" bpmnElement="Task_AssessLoad">
-        <dc:Bounds x="2411" y="882" width="151" height="76" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Task_CompareCapacity_di" bpmnElement="Task_CompareCapacity">
-        <dc:Bounds x="2580" y="882" width="143" height="76" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="End_Assessment_di" bpmnElement="End_Assessment">
-        <dc:Bounds x="2731" y="903" width="34" height="34" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNEdge id="Flow_Evaluate_di" bpmnElement="Flow_Evaluate">
-        <di:waypoint x="2391" y="920" />
-        <di:waypoint x="2411" y="920" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_Compare_di" bpmnElement="Flow_Compare">
-        <di:waypoint x="2562" y="920" />
-        <di:waypoint x="2580" y="920" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_Assessed_di" bpmnElement="Flow_Assessed">
-        <di:waypoint x="2723" y="920" />
-        <di:waypoint x="2731" y="920" />
-      </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_Start_di" bpmnElement="Flow_Start">
         <di:waypoint x="251" y="340" />
         <di:waypoint x="285" y="340" />
@@ -704,32 +713,9 @@
         <dc:Bounds x="3350" y="1260" width="525" height="62" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNEdge id="Association_Note_AD_di" bpmnElement="Association_Note_AD">
-        <di:waypoint x="445" y="378" />
-        <di:waypoint x="445" y="397" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Association_Note_Employee_di" bpmnElement="Association_Note_Employee">
-        <di:waypoint x="1392" y="302" />
-        <di:waypoint x="1392" y="252" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Association_Note_EmployeeWatcher_di" bpmnElement="Association_Note_EmployeeWatcher">
-        <di:waypoint x="1710" y="536" />
-        <di:waypoint x="1710" y="539" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Association_Note_LeadWatcher_di" bpmnElement="Association_Note_LeadWatcher">
-        <di:waypoint x="2301" y="618" />
-        <di:waypoint x="2343" y="603" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Association_Note_WeeklyData_di" bpmnElement="Association_Note_WeeklyData">
-        <di:waypoint x="2450" y="991" />
-        <di:waypoint x="2450" y="1023" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Association_Note_DefaultLimit_di" bpmnElement="Association_Note_DefaultLimit">
-        <di:waypoint x="3130" y="958" />
-        <di:waypoint x="3130" y="984" />
-        <di:waypoint x="3283" y="984" />
-        <di:waypoint x="3283" y="1089" />
-        <di:waypoint x="3307" y="1089" />
+      <bpmndi:BPMNEdge id="Association_07v61li_di" bpmnElement="Association_07v61li">
+        <di:waypoint x="2235" y="597" />
+        <di:waypoint x="2256" y="552" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNShape id="Note_AD_di" bpmnElement="Note_AD">
         <dc:Bounds x="388" y="397" width="220" height="30" />
@@ -743,24 +729,32 @@
       <bpmndi:BPMNShape id="Note_LeadWatcher_di" bpmnElement="Note_LeadWatcher">
         <dc:Bounds x="2343" y="588" width="124" height="31" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Note_WeeklyData_di" bpmnElement="Note_WeeklyData">
-        <dc:Bounds x="2355" y="1023" width="265" height="43" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Note_DefaultLimit_di" bpmnElement="Note_DefaultLimit">
-        <dc:Bounds x="3307" y="1065" width="280" height="47" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNEdge id="Message_RoleRequest_di" bpmnElement="Message_RoleRequest">
-        <di:waypoint x="728" y="209" />
-        <di:waypoint x="728" y="114" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="736" y="151" width="105" height="14" />
-        </bpmndi:BPMNLabel>
+      <bpmndi:BPMNEdge id="Association_WikiTemplate_di" bpmnElement="Association_WikiTemplate">
+        <di:waypoint x="1639" y="405" />
+        <di:waypoint x="1639" y="443" />
+        <di:waypoint x="1695" y="443" />
+        <di:waypoint x="1695" y="460" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_OrgStructure_di" bpmnElement="Association_OrgStructure">
+        <di:waypoint x="1956" y="692" />
+        <di:waypoint x="1956" y="673" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_AccessRights_di" bpmnElement="Association_AccessRights">
+        <di:waypoint x="3373" y="958" />
+        <di:waypoint x="3373" y="985" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Message_ActiveRole_di" bpmnElement="Message_ActiveRole">
         <di:waypoint x="445" y="114" />
         <di:waypoint x="445" y="302" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="449" y="150" width="113" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_RoleRequest_di" bpmnElement="Message_RoleRequest">
+        <di:waypoint x="728" y="209" />
+        <di:waypoint x="728" y="114" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="736" y="151" width="105" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Message_RoleResult_di" bpmnElement="Message_RoleResult">
@@ -788,7 +782,7 @@
         <di:waypoint x="2214" y="597" />
         <di:waypoint x="2214" y="114" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="2225" y="152" width="165" height="14" />
+          <dc:Bounds x="2239" y="152" width="138" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Message_ApproveTicket_di" bpmnElement="Message_ApproveTicket">
@@ -798,26 +792,42 @@
           <dc:Bounds x="3595" y="151" width="113" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Association_WikiTemplate_di" bpmnElement="Association_WikiTemplate">
-        <di:waypoint x="1639" y="405" />
-        <di:waypoint x="1639" y="443" />
-        <di:waypoint x="1695" y="443" />
-        <di:waypoint x="1695" y="460" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Association_OrgStructure_di" bpmnElement="Association_OrgStructure">
-        <di:waypoint x="1956" y="692" />
-        <di:waypoint x="1956" y="673" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Association_AccessRights_di" bpmnElement="Association_AccessRights">
-        <di:waypoint x="3373" y="958" />
-        <di:waypoint x="3373" y="985" />
-      </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Message_RuntimeAccess_di" bpmnElement="Message_RuntimeAccess">
         <di:waypoint x="3640" y="960" />
         <di:waypoint x="3640" y="1260" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="3648" y="1080" width="151" height="14" />
         </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_Note_AD_di" bpmnElement="Association_Note_AD">
+        <di:waypoint x="445" y="378" />
+        <di:waypoint x="445" y="397" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_Note_Employee_di" bpmnElement="Association_Note_Employee">
+        <di:waypoint x="1392" y="302" />
+        <di:waypoint x="1392" y="252" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_Note_EmployeeWatcher_di" bpmnElement="Association_Note_EmployeeWatcher">
+        <di:waypoint x="1710" y="536" />
+        <di:waypoint x="1710" y="539" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_Note_LeadWatcher_di" bpmnElement="Association_Note_LeadWatcher">
+        <di:waypoint x="2301" y="618" />
+        <di:waypoint x="2343" y="603" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="TextAnnotation_1jokdux_di" bpmnElement="TextAnnotation_1jokdux">
+        <dc:Bounds x="2230" y="480" width="101.09486545853926" height="72" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_FreeGPUHistory_AsIs_di" bpmnElement="Ref_FreeGPUHistory_AsIs">
+        <dc:Bounds x="2462" y="992" width="50" height="39" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2395" y="1035" width="184" height="23" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Data_ReadFreeGPUHistory_AsIs_di" bpmnElement="Data_ReadFreeGPUHistory_AsIs">
+        <di:waypoint x="2487" y="992" />
+        <di:waypoint x="2487" y="958" />
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>

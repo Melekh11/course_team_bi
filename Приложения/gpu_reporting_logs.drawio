@@ -1,0 +1,407 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" type="device" compressed="false" pages="3">
+  <diagram id="as-is" name="01 · AS IS · Логи кластера">
+    <mxGraphModel dx="1320" dy="600" grid="0" page="1" pageScale="1" pageWidth="1320" pageHeight="600" background="#FFFFFF" shadow="0" guides="1" connect="1" adaptiveColors="none">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="AS IS · Использование GPU и логи кластера" style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=left;fontFamily=Arial;fontColor=#131313;fontSize=32;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="52" y="34" width="1216" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="actor-column" value="Акторы" style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=center;fontFamily=Arial;fontColor=#444444;fontSize=16;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="42" y="100" width="252" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="scenario-column" value="Прецеденты" style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=center;fontFamily=Arial;fontColor=#444444;fontSize=16;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="396" y="100" width="440" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="system-column" value="Системы" style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=center;fontFamily=Arial;fontColor=#444444;fontSize=16;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="1010" y="100" width="250" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="employee" value="" style="shape=umlActor;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.7;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="150" y="179" width="36" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="employee-name" value="Сотрудник" style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=center;fontFamily=Arial;fontColor=#131313;fontSize=15;fontStyle=0;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="42" y="232" width="252" height="41" as="geometry" />
+        </mxCell>
+        <mxCell id="owner" value="" style="shape=umlActor;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.7;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="150" y="303" width="36" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="owner-name" value="Владелец кластера" style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=center;fontFamily=Arial;fontColor=#131313;fontSize=15;fontStyle=0;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="42" y="356" width="252" height="41" as="geometry" />
+        </mxCell>
+        <mxCell id="request" value="Запросить выделение GPU" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.5;fontFamily=Arial;fontColor=#131313;fontSize=18;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="396" y="168" width="440" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="logs" value="Просмотреть историю числа&lt;br&gt;свободных GPU" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.5;fontFamily=Arial;fontColor=#131313;fontSize=18;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="396" y="292" width="440" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="cluster" value="&lt;span style=&quot;font-size:13px&quot;&gt;«система»&lt;/span&gt;&lt;br&gt;&lt;b&gt;GPU-кластер&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.5;fontFamily=Arial;fontColor=#131313;fontSize=17;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1010" y="232" width="250" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="employee-participates" value="" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;endArrow=none;" edge="1" parent="1" source="employee" target="request">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="request-uses-cluster" value="" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.18;entryPerimeter=1;endArrow=none;" edge="1" parent="1" source="request" target="cluster">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="owner-participates" value="" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;endArrow=none;" edge="1" parent="1" source="owner" target="logs">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="logs-uses-cluster" value="Чтение" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.48;entryPerimeter=1;endArrow=none;fontSize=14;fontColor=#444444;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="logs" target="cluster">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-21" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="as-is-record-sample" value="Сохранить замер числа&lt;br&gt;свободных GPU" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.5;fontFamily=Arial;fontColor=#131313;fontSize=18;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="396" y="416" width="440" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="as-is-automatic-write" value="Запись" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;endArrow=none;html=1;exitX=0;exitY=0.82;exitPerimeter=1;entryX=1;entryY=0.5;entryPerimeter=1;fontFamily=Arial;fontSize=14;fontColor=#444444;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="cluster" target="as-is-record-sample">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="35" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="as-is-log-owner" value="GPU-кластер автоматически сохраняет замеры в собственный лог." style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=left;fontFamily=Arial;fontColor=#444444;fontSize=15;fontStyle=0;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="396" y="510" width="860" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="as-is-log-fields" value="В записи хранятся время замера и количество свободных GPU." style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=left;fontFamily=Arial;fontColor=#444444;fontSize=15;fontStyle=0;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="396" y="538" width="860" height="23" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="to-be" name="02 · TO BE · Отчётность">
+    <mxGraphModel dx="1405" dy="1048" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1320" pageHeight="1066" background="#FFFFFF" math="0" shadow="0" adaptiveColors="none">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=left;fontFamily=Arial;fontColor=#131313;fontSize=32;fontStyle=1;spacing=0;" value="TO BE · Формирование и использование отчётности" vertex="1">
+          <mxGeometry height="48" width="1216" x="52" y="34" as="geometry" />
+        </mxCell>
+        <mxCell id="actor-column" parent="1" style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=center;fontFamily=Arial;fontColor=#444444;fontSize=16;fontStyle=1;spacing=0;" value="Акторы" vertex="1">
+          <mxGeometry height="33" width="252" x="42" y="100" as="geometry" />
+        </mxCell>
+        <mxCell id="scenario-column" parent="1" style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=center;fontFamily=Arial;fontColor=#444444;fontSize=16;fontStyle=1;spacing=0;" value="Прецеденты" vertex="1">
+          <mxGeometry height="33" width="440" x="396" y="100" as="geometry" />
+        </mxCell>
+        <mxCell id="system-column" parent="1" style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=center;fontFamily=Arial;fontColor=#444444;fontSize=16;fontStyle=1;spacing=0;" value="Системы" vertex="1">
+          <mxGeometry height="33" width="250" x="1010" y="100" as="geometry" />
+        </mxCell>
+        <mxCell id="employee" parent="1" style="shape=umlActor;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.7;outlineConnect=0;" value="" vertex="1">
+          <mxGeometry height="54" width="36" x="150" y="164" as="geometry" />
+        </mxCell>
+        <mxCell id="employee-name" parent="1" style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=center;fontFamily=Arial;fontColor=#131313;fontSize=15;fontStyle=0;spacing=0;" value="Сотрудник" vertex="1">
+          <mxGeometry height="41" width="252" x="42" y="217" as="geometry" />
+        </mxCell>
+        <mxCell id="my-request" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.5;fontFamily=Arial;fontColor=#131313;fontSize=18;align=center;verticalAlign=middle;" value="Проверить статус своей заявки&lt;br&gt;и условия запуска GPU" vertex="1">
+          <mxGeometry height="76" width="440" x="396" y="153" as="geometry" />
+        </mxCell>
+        <mxCell id="owner" parent="1" style="shape=umlActor;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.7;outlineConnect=0;" value="" vertex="1">
+          <mxGeometry height="54" width="36" x="150" y="397" as="geometry" />
+        </mxCell>
+        <mxCell id="owner-name" parent="1" style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=center;fontFamily=Arial;fontColor=#131313;fontSize=15;fontStyle=0;spacing=0;" value="Владелец процесса" vertex="1">
+          <mxGeometry height="41" width="252" x="42" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="audit" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.5;fontFamily=Arial;fontColor=#131313;fontSize=18;align=center;verticalAlign=middle;" value="Проверить распределение квот&lt;br&gt;по подразделениям и командам" vertex="1">
+          <mxGeometry height="76" width="440" x="396" y="386" as="geometry" />
+        </mxCell>
+        <mxCell id="team" parent="1" style="shape=umlActor;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.7;outlineConnect=0;" value="" vertex="1">
+          <mxGeometry height="54" width="36" x="150" y="515" as="geometry" />
+        </mxCell>
+        <mxCell id="team-name" parent="1" style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=center;fontFamily=Arial;fontColor=#131313;fontSize=15;fontStyle=0;spacing=0;" value="Руководитель команды" vertex="1">
+          <mxGeometry height="41" width="252" x="42" y="568" as="geometry" />
+        </mxCell>
+        <mxCell id="team-report" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.5;fontFamily=Arial;fontColor=#131313;fontSize=18;align=center;verticalAlign=middle;" value="Оценить спрос и расход квоты&lt;br&gt;своей команды" vertex="1">
+          <mxGeometry height="76" width="440" x="396" y="504" as="geometry" />
+        </mxCell>
+        <mxCell id="business" parent="1" style="shape=umlActor;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.7;outlineConnect=0;" value="" vertex="1">
+          <mxGeometry height="54" width="36" x="150" y="633" as="geometry" />
+        </mxCell>
+        <mxCell id="business-name" parent="1" style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=center;fontFamily=Arial;fontColor=#131313;fontSize=15;fontStyle=0;spacing=0;" value="Руководитель бизнес-направления" vertex="1">
+          <mxGeometry height="41" width="252" x="42" y="686" as="geometry" />
+        </mxCell>
+        <mxCell id="business-report" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.5;fontFamily=Arial;fontColor=#131313;fontSize=18;align=center;verticalAlign=middle;" value="Оценить, хватает ли направлению&lt;br&gt;вычислительных мощностей" vertex="1">
+          <mxGeometry height="76" width="440" x="396" y="622" as="geometry" />
+        </mxCell>
+        <mxCell id="admin" parent="1" style="shape=umlActor;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.7;outlineConnect=0;" value="" vertex="1">
+          <mxGeometry height="54" width="36" x="150" y="751" as="geometry" />
+        </mxCell>
+        <mxCell id="admin-name" parent="1" style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=center;fontFamily=Arial;fontColor=#131313;fontSize=15;fontStyle=0;spacing=0;" value="Администратор кластера" vertex="1">
+          <mxGeometry height="41" width="252" x="42" y="804" as="geometry" />
+        </mxCell>
+        <mxCell id="cluster-report" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.5;fontFamily=Arial;fontColor=#131313;fontSize=18;align=center;verticalAlign=middle;" value="Сформировать отчёт о загрузке,&lt;br&gt;очереди и простоях кластера" vertex="1">
+          <mxGeometry height="76" width="440" x="396" y="740" as="geometry" />
+        </mxCell>
+        <mxCell id="wait-estimate" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.5;fontFamily=Arial;fontColor=#131313;fontSize=18;align=center;verticalAlign=middle;" value="Посмотреть оценку&lt;br&gt;времени ожидания" vertex="1">
+          <mxGeometry height="76" width="440" x="396" y="269" as="geometry" />
+        </mxCell>
+        <mxCell id="portal" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.5;fontFamily=Arial;fontColor=#131313;fontSize=17;align=center;verticalAlign=middle;" value="&lt;span style=&quot;font-size:13px&quot;&gt;«система»&lt;/span&gt;&lt;br&gt;&lt;b&gt;Корпоративный веб-портал&lt;/b&gt;" vertex="1">
+          <mxGeometry height="72" width="250" x="1010" y="271" as="geometry" />
+        </mxCell>
+        <mxCell id="bi" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.5;fontFamily=Arial;fontColor=#131313;fontSize=17;align=center;verticalAlign=middle;" value="&lt;span style=&quot;font-size:13px&quot;&gt;«система»&lt;/span&gt;&lt;br&gt;&lt;b&gt;Yandex DataLens&lt;/b&gt;" vertex="1">
+          <mxGeometry height="72" width="250" x="1010" y="624" as="geometry" />
+        </mxCell>
+        <mxCell id="employee-participates" edge="1" parent="1" source="employee" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;endArrow=none;fontColor=#333333;fontSize=14;fontFamily=Arial;labelBackgroundColor=#FFFFFF;" target="my-request" value="F1, U1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-13" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="owner-participates" edge="1" parent="1" source="owner" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;endArrow=none;fontColor=#333333;fontSize=14;fontFamily=Arial;labelBackgroundColor=#FFFFFF;" target="audit" value="F4">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-13" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="team-participates" edge="1" parent="1" source="team" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;endArrow=none;fontColor=#333333;fontSize=14;fontFamily=Arial;labelBackgroundColor=#FFFFFF;" target="team-report" value="F4, F14">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-13" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="business-participates" edge="1" parent="1" source="business" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;endArrow=none;fontColor=#333333;fontSize=14;fontFamily=Arial;labelBackgroundColor=#FFFFFF;" target="business-report" value="F17">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-13" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="admin-participates" edge="1" parent="1" source="admin" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;endArrow=none;fontColor=#333333;fontSize=14;fontFamily=Arial;labelBackgroundColor=#FFFFFF;" target="cluster-report" value="F8, P1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-13" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="employee-estimate" edge="1" parent="1" source="employee" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;endArrow=none;fontColor=#333333;fontSize=14;fontFamily=Arial;labelBackgroundColor=#FFFFFF;" target="wait-estimate" value="F15">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="24" as="offset" />
+            <Array as="points">
+              <mxPoint x="299" y="191" />
+              <mxPoint x="299" y="307" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="request-portal" edge="1" parent="1" source="my-request" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.22;entryPerimeter=1;endArrow=none;fontColor=#333333;fontSize=14;fontFamily=Arial;labelBackgroundColor=#FFFFFF;" target="portal" value="F6, F8, U2, P1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-37" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="estimate-portal" edge="1" parent="1" source="wait-estimate" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;endArrow=none;fontColor=#333333;fontSize=14;fontFamily=Arial;labelBackgroundColor=#FFFFFF;" target="portal" value="F15">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-13" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="audit-portal" edge="1" parent="1" source="audit" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.78;entryPerimeter=1;endArrow=none;fontColor=#333333;fontSize=14;fontFamily=Arial;labelBackgroundColor=#FFFFFF;" target="portal" value="F3, F9">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-25" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="team-bi" edge="1" parent="1" source="team-report" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.22;entryPerimeter=1;endArrow=none;fontColor=#333333;fontSize=14;fontFamily=Arial;labelBackgroundColor=#FFFFFF;" target="bi" value="F8, F14">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-25" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="business-bi" edge="1" parent="1" source="business-report" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;endArrow=none;fontColor=#333333;fontSize=14;fontFamily=Arial;labelBackgroundColor=#FFFFFF;" target="bi" value="F8, F17">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-13" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="cluster-bi" edge="1" parent="1" source="cluster-report" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.78;entryPerimeter=1;endArrow=none;fontColor=#333333;fontSize=14;fontFamily=Arial;labelBackgroundColor=#FFFFFF;" target="bi" value="F6, F8">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-25" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wait-extension" edge="1" parent="1" source="wait-estimate" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;html=1;exitX=0.5;exitY=0;exitPerimeter=1;entryX=0.5;entryY=1;entryPerimeter=1;endArrow=open;endFill=0;dashed=1;dashPattern=5 4;fontColor=#333333;fontFamily=Arial;fontSize=14;labelBackgroundColor=#FFFFFF;" target="my-request" value="«extend» · F15">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-65" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="report-data" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.5;fontFamily=Arial;fontColor=#131313;fontSize=18;align=center;verticalAlign=middle;" value="Получить данные для отчётов&lt;br&gt;из журнала событий и замеров GPU" vertex="1">
+          <mxGeometry height="76" width="440" x="396" y="878" as="geometry" />
+        </mxCell>
+        <mxCell id="gpu-system" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.5;fontFamily=Arial;fontColor=#131313;fontSize=17;align=center;verticalAlign=middle;" value="&lt;span style=&quot;font-size:13px&quot;&gt;«система»&lt;/span&gt;&lt;br&gt;&lt;b&gt;ИС управления GPU&lt;/b&gt;" vertex="1">
+          <mxGeometry height="72" width="250" x="1010" y="880" as="geometry" />
+        </mxCell>
+        <mxCell id="bi-report-data" edge="1" parent="1" source="bi" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;endArrow=none;html=1;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontColor=#333333;fontSize=14;fontFamily=Arial;labelBackgroundColor=#FFFFFF;" target="report-data" value="F10">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-13" as="offset" />
+            <Array as="points">
+              <mxPoint x="1135" y="850" />
+              <mxPoint x="616" y="850" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="report-data-gpu-system" edge="1" parent="1" source="report-data" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;endArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontColor=#333333;fontSize=14;fontFamily=Arial;labelBackgroundColor=#FFFFFF;" target="gpu-system" value="F10">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-13" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="logging-tab-reference" value="Источники и места записи показаны на вкладке «03 · TO BE · Создание логов»." style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=left;fontFamily=Arial;fontColor=#444444;fontSize=15;fontStyle=0;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="52" y="1003" width="1216" height="24" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="logging" name="03 · TO BE · Создание логов">
+    <mxGraphModel dx="1470" dy="1080" grid="0" page="1" pageScale="1" pageWidth="1470" pageHeight="1080" background="#FFFFFF" shadow="0" guides="1" connect="1" adaptiveColors="none">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="TO BE · Создание записей для отчётности" style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=left;fontFamily=Arial;fontColor=#131313;fontSize=32;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="52" y="34" width="1366" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="actors-heading" value="Актор или источник" style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=center;fontFamily=Arial;fontColor=#444444;fontSize=16;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="45" y="101" width="310" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="cases-heading" value="Что фиксируется" style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=center;fontFamily=Arial;fontColor=#444444;fontSize=16;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="465" y="101" width="442" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="storage-heading" value="Кто записывает и куда" style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=center;fontFamily=Arial;fontColor=#444444;fontSize=16;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="1086" y="101" width="332" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="request" value="Зафиксировать заявку&lt;br&gt;и попытку запуска" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.5;fontFamily=Arial;fontColor=#131313;fontSize=18;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="465" y="150" width="442" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="request-payload" value="Время, ID заявки и попытки, число GPU и длительность." style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=center;fontFamily=Arial;fontColor=#444444;fontSize=14;fontStyle=0;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="420" y="226" width="532" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="access" value="Зафиксировать решение&lt;br&gt;по доступу" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.5;fontFamily=Arial;fontColor=#131313;fontSize=18;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="465" y="268" width="442" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="access-payload" value="Исход, причина, исполнитель и версия правила." style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=center;fontFamily=Arial;fontColor=#444444;fontSize=14;fontStyle=0;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="420" y="344" width="532" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="queue" value="Зафиксировать очередь&lt;br&gt;и выделение GPU" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.5;fontFamily=Arial;fontColor=#131313;fontSize=18;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="465" y="386" width="442" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="queue-payload" value="Постановка, причина ожидания, выход или отмена, результат выделения." style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=center;fontFamily=Arial;fontColor=#444444;fontSize=14;fontStyle=0;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="420" y="462" width="532" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="runtime" value="Зафиксировать события&lt;br&gt;GPU-среды" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.5;fontFamily=Arial;fontColor=#131313;fontSize=18;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="465" y="504" width="442" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="runtime-payload" value="Запуск, продление, вытеснение, изменение числа и освобождение GPU." style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=center;fontFamily=Arial;fontColor=#444444;fontSize=14;fontStyle=0;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="420" y="580" width="532" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="settlement" value="Зафиксировать списание&lt;br&gt;GPU-часов" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.5;fontFamily=Arial;fontColor=#131313;fontSize=18;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="465" y="622" width="442" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="settlement-payload" value="Израсходованные GPU-часы и снятый резерв." style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=center;fontFamily=Arial;fontColor=#444444;fontSize=14;fontStyle=0;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="420" y="698" width="532" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="quota" value="Зафиксировать изменение&lt;br&gt;квоты" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.5;fontFamily=Arial;fontColor=#131313;fontSize=18;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="465" y="740" width="442" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="quota-payload" value="Прежнее и новое значения, время, исполнитель и основание." style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=center;fontFamily=Arial;fontColor=#444444;fontSize=14;fontStyle=0;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="420" y="816" width="532" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="telemetry" value="Сохранить замеры доступности&lt;br&gt;и фактической загрузки GPU" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.5;fontFamily=Arial;fontColor=#131313;fontSize=18;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="465" y="858" width="442" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="telemetry-payload" value="Время, кластер, число свободных GPU и показатели загрузки." style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=center;fontFamily=Arial;fontColor=#444444;fontSize=14;fontStyle=0;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="420" y="934" width="532" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="employee" value="" style="shape=umlActor;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.6;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="186" y="158" width="28" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="employee-name" value="Сотрудник" style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=center;fontFamily=Arial;fontColor=#131313;fontSize=15;fontStyle=0;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="55" y="205" width="290" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="lead" value="" style="shape=umlActor;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.6;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="186" y="276" width="28" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="lead-name" value="Тимлид" style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=center;fontFamily=Arial;fontColor=#131313;fontSize=15;fontStyle=0;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="55" y="323" width="290" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="quota-editor" value="" style="shape=umlActor;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.6;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="186" y="748" width="28" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="quota-editor-name" value="Уполномоченный сотрудник" style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=center;fontFamily=Arial;fontColor=#131313;fontSize=15;fontStyle=0;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="55" y="795" width="290" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="planner" value="&lt;span style=&quot;font-size:13px&quot;&gt;«компонент ИС»&lt;/span&gt;&lt;br&gt;&lt;b&gt;Планировщик ИС&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.5;fontFamily=Arial;fontColor=#131313;fontSize=16;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="80" y="390" width="240" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="jupyter" value="&lt;span style=&quot;font-size:13px&quot;&gt;«система»&lt;/span&gt;&lt;br&gt;&lt;b&gt;Корпоративный Jupyter Server&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.5;fontFamily=Arial;fontColor=#131313;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="66" y="496" width="274" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="cluster" value="&lt;span style=&quot;font-size:13px&quot;&gt;«система»&lt;/span&gt;&lt;br&gt;&lt;b&gt;GPU-кластер&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.5;fontFamily=Arial;fontColor=#131313;fontSize=16;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="80" y="569" width="240" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="telemetry-cluster" value="&lt;span style=&quot;font-size:13px&quot;&gt;«система»&lt;/span&gt;&lt;br&gt;&lt;b&gt;GPU-кластер&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.5;fontFamily=Arial;fontColor=#131313;fontSize=16;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="80" y="836" width="240" height="53" as="geometry" />
+        </mxCell>
+        <mxCell id="telemetry-jupyter" value="&lt;span style=&quot;font-size:13px&quot;&gt;«система»&lt;/span&gt;&lt;br&gt;&lt;b&gt;Корпоративный Jupyter Server&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.5;fontFamily=Arial;fontColor=#131313;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="66" y="900" width="274" height="53" as="geometry" />
+        </mxCell>
+        <mxCell id="journal" value="&lt;span style=&quot;font-size:13px&quot;&gt;«система записи»&lt;/span&gt;&lt;br&gt;&lt;b&gt;ИС управления GPU&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:14px&quot;&gt;Журнал событий GPU&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.5;fontFamily=Arial;fontColor=#131313;fontSize=18;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1086" y="385" width="332" height="114" as="geometry" />
+        </mxCell>
+        <mxCell id="measurements" value="&lt;span style=&quot;font-size:13px&quot;&gt;«система записи»&lt;/span&gt;&lt;br&gt;&lt;b&gt;ИС управления GPU&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:14px&quot;&gt;История замеров GPU&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#131313;strokeWidth=1.5;fontFamily=Arial;fontColor=#131313;fontSize=18;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1086" y="847" width="332" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="employee-to-request" value="" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;endArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Arial;fontSize=14;fontColor=#444444;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="employee" target="request">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lead-to-access" value="" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;endArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Arial;fontSize=14;fontColor=#444444;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="lead" target="access">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="planner-to-queue" value="" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;endArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Arial;fontSize=14;fontColor=#444444;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="planner" target="queue">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="jupyter-to-runtime" value="" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;endArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Arial;fontSize=14;fontColor=#444444;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="jupyter" target="runtime">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cluster-to-runtime" value="" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;endArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Arial;fontSize=14;fontColor=#444444;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="cluster" target="runtime">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cluster-to-settlement" value="" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;endArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Arial;fontSize=14;fontColor=#444444;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="cluster" target="settlement">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="quota-editor-to-quota" value="" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;endArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Arial;fontSize=14;fontColor=#444444;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="quota-editor" target="quota">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="telemetry-cluster-to-telemetry" value="" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;endArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Arial;fontSize=14;fontColor=#444444;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="telemetry-cluster" target="telemetry">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="telemetry-jupyter-to-telemetry" value="" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;endArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Arial;fontSize=14;fontColor=#444444;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="telemetry-jupyter" target="telemetry">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="request-to-journal" value="F1, F9" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;endArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.11;entryPerimeter=1;fontFamily=Arial;fontSize=14;fontColor=#444444;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="request" target="journal">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-38" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="access-to-journal" value="F9" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;endArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.26;entryPerimeter=1;fontFamily=Arial;fontSize=14;fontColor=#444444;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="access" target="journal">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-27" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="queue-to-journal" value="F6, F7" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;endArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.41;entryPerimeter=1;fontFamily=Arial;fontSize=14;fontColor=#444444;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="queue" target="journal">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-17" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="runtime-to-journal" value="F7, F9" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;endArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.58;entryPerimeter=1;fontFamily=Arial;fontSize=14;fontColor=#444444;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="runtime" target="journal">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-36" y="42" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="settlement-to-journal" value="F4, F7" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;endArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.73;entryPerimeter=1;fontFamily=Arial;fontSize=14;fontColor=#444444;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="settlement" target="journal">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-36" y="73" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="quota-to-journal" value="F4, F9" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;endArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.88;entryPerimeter=1;fontFamily=Arial;fontSize=14;fontColor=#444444;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="quota" target="journal">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-36" y="105" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="telemetry-to-history" value="F8, P1" style="strokeColor=#131313;strokeWidth=1.5;startArrow=none;endArrow=none;html=1;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Arial;fontSize=14;fontColor=#444444;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="telemetry" target="measurements">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-14" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="automatic-approval" value="ИС также фиксирует автоматическое одобрение доступа." style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=left;fontFamily=Arial;fontColor=#444444;fontSize=14;fontStyle=0;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="52" y="1017" width="1366" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="measurement-coverage" value="Замеры доступности собираются и вне отдельных запусков." style="text;html=1;whiteSpace=wrap;verticalAlign=middle;align=left;fontFamily=Arial;fontColor=#444444;fontSize=14;fontStyle=0;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="52" y="1042" width="1366" height="22" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

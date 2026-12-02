@@ -3,6 +3,9 @@
   <bpmn:dataStore id="Store_Quota" name="Квотница" />
   <bpmn:dataStore id="Store_Rights" name="Реестр прав доступа" />
   <bpmn:dataStore id="Store_OrgStructure_ToBe" name="БД оргструктуры" />
+  <bpmn:dataStore id="Store_EventJournal_Access" name="Журнал событий GPU">
+    <bpmn:documentation>Общий журнал ИС для предоставления доступа, использования GPU и пересмотра квот. Для события записываются время, тип, результат и связанные идентификаторы заявки, попытки запуска, кластера, среды или квоты, когда они применимы. Для решения записываются исполнитель, основание и версия правила. Для изменения квоты сохраняются прежнее и новое значения. История используется для аудита и подготовки агрегированных данных для DataLens.</bpmn:documentation>
+  </bpmn:dataStore>
   <bpmn:collaboration id="Collaboration_GPU_Access_ToBe">
     <bpmn:participant id="Pool_Access" name="Предоставление доступа к GPU-ресурсам · TO BE" processRef="Process_GPU_Access_ToBe" />
     <bpmn:participant id="Pool_Tickets" name="Корпоративная система тикетов" />
@@ -10,6 +13,7 @@
     <bpmn:messageFlow id="Message_TicketReview" name="Назначить согласование" sourceRef="Task_AssignReview" targetRef="Pool_Tickets" />
     <bpmn:messageFlow id="Message_TicketDeclined" name="Обновить статус и причину отказа" sourceRef="Task_CloseDeclined" targetRef="Pool_Tickets" />
     <bpmn:messageFlow id="Message_TicketApproved" name="Зафиксировать одобрение" sourceRef="Task_CloseApproved" targetRef="Pool_Tickets" />
+    <bpmn:messageFlow id="Flow_0p0nq3e" sourceRef="Pool_Tickets" targetRef="Task_Register" />
     <bpmn:textAnnotation id="Note_Cap">
       <bpmn:text>Кластеры 5–6: жёсткий максимум GPU-часов на заявку. Порог задаётся в квотнице. Равенство пределу допускается.</bpmn:text>
     </bpmn:textAnnotation>
@@ -18,9 +22,13 @@
       <bpmn:text>Командная квота: строго ниже настроенного порога. Тимлид выбирает 5–10% от месячного остатка или фиксированные GPU-часы. Общий public 5–6: автоодобрение после проверок.</bpmn:text>
     </bpmn:textAnnotation>
     <bpmn:association id="Association_Note_Auto" associationDirection="None" sourceRef="Task_DetermineAuto" targetRef="Note_Auto" />
+    <bpmn:textAnnotation id="TextAnnotation_1dsk3t0">
+      <bpmn:text>а судья кто?</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Association_1lntyvk" associationDirection="None" sourceRef="Task_Register" targetRef="TextAnnotation_1dsk3t0" />
   </bpmn:collaboration>
   <bpmn:process id="Process_GPU_Access_ToBe" name="Предоставление доступа к GPU-ресурсам · TO BE" isExecutable="false">
-    <bpmn:documentation>Оформление права на использование GPU по заявке сотрудника. Новая ИС ведёт тикет, применяет правила квотницы, фиксирует решение и сообщает его сотруднику. Расчётный период квот — календарный месяц. Значения лимитов и порогов задаются в процессе «Распределение и пересмотр квот». Конкретный кластер, свободные GPU, очередь, вытеснение и списание относятся к использованию GPU-ресурсов. Для проверки принадлежности сотрудника к команде и бизнес-линии ИС читает БД оргструктуры. Обмен с системой тикетов показан на логическом уровне.</bpmn:documentation>
+    <bpmn:documentation>Оформление права на использование GPU по заявке сотрудника. Новая ИС ведёт тикет, применяет правила квотницы, фиксирует решение и сообщает его сотруднику. Расчётный период квот — календарный месяц. Значения лимитов и порогов задаются в процессе «Распределение и пересмотр квот». Конкретный кластер, свободные GPU, очередь, вытеснение и списание относятся к использованию GPU-ресурсов. Для проверки принадлежности сотрудника к команде и бизнес-линии ИС читает БД оргструктуры. Обмен с системой тикетов показан на логическом уровне. ИС сохраняет подачу заявки и итоговое решение в общем журнале событий GPU для аудита и отчётности (F9, F10).</bpmn:documentation>
     <bpmn:laneSet id="LaneSet_GPU_Access_ToBe">
       <bpmn:lane id="Lane_Lead" name="Тимлид">
         <bpmn:flowNodeRef>Task_Review</bpmn:flowNodeRef>
@@ -60,8 +68,20 @@
       <bpmn:outgoing>Flow_Contact</bpmn:outgoing>
     </bpmn:userTask>
     <bpmn:serviceTask id="Task_Register" name="Создать тикет по заявке">
+      <bpmn:documentation>Записать регистрацию заявки с её идентификатором, временем и запрошенными параметрами.</bpmn:documentation>
       <bpmn:incoming>Flow_Contact</bpmn:incoming>
       <bpmn:outgoing>Flow_Ticket</bpmn:outgoing>
+      <bpmn:ioSpecification>
+        <bpmn:dataOutput id="Data_LogAccessRequest_Output" name="Регистрация заявки" />
+        <bpmn:inputSet id="Task_Register_Log_InputSet" />
+        <bpmn:outputSet id="Task_Register_Log_OutputSet">
+          <bpmn:dataOutputRefs>Data_LogAccessRequest_Output</bpmn:dataOutputRefs>
+        </bpmn:outputSet>
+      </bpmn:ioSpecification>
+      <bpmn:dataOutputAssociation id="Data_LogAccessRequest">
+        <bpmn:sourceRef>Data_LogAccessRequest_Output</bpmn:sourceRef>
+        <bpmn:targetRef>Ref_EventJournal_Request</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
     </bpmn:serviceTask>
     <bpmn:serviceTask id="Task_GetProfile" name="Определить команду и бизнес-линию">
       <bpmn:documentation>По данным БД оргструктуры определить команду, бизнес-линию и закреплённый кластер сотрудника.</bpmn:documentation>
@@ -107,7 +127,7 @@
       <bpmn:outgoing>Flow_Unavailable</bpmn:outgoing>
       <bpmn:outgoing>Flow_Eligible</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:exclusiveGateway id="Gateway_SharedCap" name="Предел 5–6 превышен?" gatewayDirection="Diverging" default="Flow_CapOkay">
+    <bpmn:exclusiveGateway id="Gateway_SharedCap" name="правило подсчета GPU часов превышено?" gatewayDirection="Diverging" default="Flow_CapOkay">
       <bpmn:incoming>Flow_Eligible</bpmn:incoming>
       <bpmn:outgoing>Flow_CapExceeded</bpmn:outgoing>
       <bpmn:outgoing>Flow_CapOkay</bpmn:outgoing>
@@ -175,16 +195,39 @@
       <bpmn:outgoing>Flow_Reject</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:serviceTask id="Task_CloseDeclined" name="Закрыть тикет с отказом и уведомить сотрудника">
-      <bpmn:documentation>Записать причину: нет доступной квоты, недостаточный остаток, превышен жёсткий предел 5–6, отказ тимлида или изменение условий. Сотрудник может подать новый запрос с иными параметрами или отдельно инициировать пересмотр квоты. Согласование тимлида не отменяет жёсткий предел.</bpmn:documentation>
+      <bpmn:documentation>Записать причину: нет доступной квоты, недостаточный остаток, превышен жёсткий предел 5–6, отказ тимлида или изменение условий. Сотрудник может подать новый запрос с иными параметрами или отдельно инициировать пересмотр квоты. Согласование тимлида не отменяет жёсткий предел. Записать отказ в журнале с идентификатором заявки, временем, исполнителем, причиной и версией применённого правила.</bpmn:documentation>
       <bpmn:incoming>Flow_Reject</bpmn:incoming>
       <bpmn:outgoing>Flow_EndDenied</bpmn:outgoing>
+      <bpmn:ioSpecification>
+        <bpmn:dataOutput id="Data_LogAccessDecline_Output" name="Отказ в доступе" />
+        <bpmn:inputSet id="Task_CloseDeclined_Log_InputSet" />
+        <bpmn:outputSet id="Task_CloseDeclined_Log_OutputSet">
+          <bpmn:dataOutputRefs>Data_LogAccessDecline_Output</bpmn:dataOutputRefs>
+        </bpmn:outputSet>
+      </bpmn:ioSpecification>
+      <bpmn:dataOutputAssociation id="Data_LogAccessDecline">
+        <bpmn:sourceRef>Data_LogAccessDecline_Output</bpmn:sourceRef>
+        <bpmn:targetRef>Ref_EventJournal_Decline</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
     </bpmn:serviceTask>
     <bpmn:endEvent id="End_Declined" name="В доступе отказано">
       <bpmn:incoming>Flow_EndDenied</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:serviceTask id="Task_CloseApproved" name="Обновить тикет и сообщить условия доступа">
+      <bpmn:documentation>Записать одобрение в журнале с идентификатором заявки, временем, исполнителем, основанием, версией правила и идентификатором квоты.</bpmn:documentation>
       <bpmn:incoming>Flow_GrantSuccess</bpmn:incoming>
       <bpmn:outgoing>Flow_EndApproved</bpmn:outgoing>
+      <bpmn:ioSpecification>
+        <bpmn:dataOutput id="Data_LogAccessApprove_Output" name="Одобрение доступа" />
+        <bpmn:inputSet id="Task_CloseApproved_Log_InputSet" />
+        <bpmn:outputSet id="Task_CloseApproved_Log_OutputSet">
+          <bpmn:dataOutputRefs>Data_LogAccessApprove_Output</bpmn:dataOutputRefs>
+        </bpmn:outputSet>
+      </bpmn:ioSpecification>
+      <bpmn:dataOutputAssociation id="Data_LogAccessApprove">
+        <bpmn:sourceRef>Data_LogAccessApprove_Output</bpmn:sourceRef>
+        <bpmn:targetRef>Ref_EventJournal_Approve</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
     </bpmn:serviceTask>
     <bpmn:endEvent id="End_Granted" name="Доступ по заявке оформлен">
       <bpmn:incoming>Flow_EndApproved</bpmn:incoming>
@@ -227,6 +270,9 @@
     <bpmn:sequenceFlow id="Flow_Reject" sourceRef="Gateway_RejectMerge" targetRef="Task_CloseDeclined" />
     <bpmn:sequenceFlow id="Flow_EndDenied" sourceRef="Task_CloseDeclined" targetRef="End_Declined" />
     <bpmn:sequenceFlow id="Flow_EndApproved" sourceRef="Task_CloseApproved" targetRef="End_Granted" />
+    <bpmn:dataStoreReference id="Ref_EventJournal_Request" name="Журнал событий GPU" dataStoreRef="Store_EventJournal_Access" />
+    <bpmn:dataStoreReference id="Ref_EventJournal_Decline" name="Журнал событий GPU" dataStoreRef="Store_EventJournal_Access" />
+    <bpmn:dataStoreReference id="Ref_EventJournal_Approve" name="Журнал событий GPU" dataStoreRef="Store_EventJournal_Access" />
   </bpmn:process>
   <bpmndi:BPMNDiagram id="Diagram_GPU_Access_ToBe" name="Предоставление доступа к GPU-ресурсам · TO BE">
     <bpmndi:BPMNPlane id="Plane_GPU_Access_ToBe" bpmnElement="Collaboration_GPU_Access_ToBe">
@@ -254,6 +300,7 @@
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_Register_di" bpmnElement="Task_Register">
         <dc:Bounds x="530" y="471" width="150" height="78" />
+        <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_GetProfile_di" bpmnElement="Task_GetProfile">
         <dc:Bounds x="745" y="471" width="155" height="78" />
@@ -273,7 +320,7 @@
       <bpmndi:BPMNShape id="Gateway_SharedCap_di" bpmnElement="Gateway_SharedCap" isMarkerVisible="true">
         <dc:Bounds x="1565" y="485" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1530" y="551" width="117" height="27" />
+          <dc:Bounds x="1552" y="551" width="74" height="53" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Gateway_EarlyRejection_di" bpmnElement="Gateway_EarlyRejection" isMarkerVisible="true">
@@ -482,7 +529,7 @@
         <di:waypoint x="2800" y="510" />
         <di:waypoint x="2864" y="510" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="2805" y="485" width="29" height="14" />
+          <dc:Bounds x="2795" y="485" width="29" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_Reject_di" bpmnElement="Flow_Reject">
@@ -498,13 +545,19 @@
         <di:waypoint x="3112" y="510" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNShape id="Pool_Tickets_di" bpmnElement="Pool_Tickets" isHorizontal="true">
-        <dc:Bounds x="505" y="48" width="2740" height="62" />
+        <dc:Bounds x="180" y="48" width="3065" height="62" />
       </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Association_1lntyvk_di" bpmnElement="Association_1lntyvk">
+        <di:waypoint x="649" y="471" />
+        <di:waypoint x="707" y="420" />
+      </bpmndi:BPMNEdge>
       <bpmndi:BPMNShape id="Note_Cap_di" bpmnElement="Note_Cap">
-        <dc:Bounds x="1265" y="626" width="335" height="56" />
+        <dc:Bounds x="1265" y="626" width="336.0962383305876" height="57" />
+        <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Note_Auto_di" bpmnElement="Note_Auto">
-        <dc:Bounds x="1646" y="593" width="250" height="82" />
+        <dc:Bounds x="1646" y="593" width="251.27632418634334" height="86" />
+        <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="Data_ReadOrgStructure_di" bpmnElement="Data_ReadOrgStructure">
         <di:waypoint x="822" y="594" />
@@ -541,11 +594,9 @@
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Message_TicketApproved_di" bpmnElement="Message_TicketApproved">
         <di:waypoint x="3008" y="471" />
-        <di:waypoint x="3008" y="414" />
-        <di:waypoint x="3103" y="414" />
-        <di:waypoint x="3103" y="110" />
+        <di:waypoint x="3008" y="110" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="3109" y="119" width="120" height="27" />
+          <dc:Bounds x="3014" y="123" width="120" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Association_Note_Cap_di" bpmnElement="Association_Note_Cap">
@@ -557,6 +608,44 @@
       <bpmndi:BPMNEdge id="Association_Note_Auto_di" bpmnElement="Association_Note_Auto">
         <di:waypoint x="1738" y="549" />
         <di:waypoint x="1738" y="593" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0p0nq3e_di" bpmnElement="Flow_0p0nq3e">
+        <di:waypoint x="570" y="110" />
+        <di:waypoint x="570" y="470" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="TextAnnotation_1dsk3t0_di" bpmnElement="TextAnnotation_1dsk3t0">
+        <dc:Bounds x="680" y="380" width="104.63850174216027" height="40" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_EventJournal_Request_di" bpmnElement="Ref_EventJournal_Request">
+        <dc:Bounds x="580" y="620" width="50" height="39" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="550" y="663" width="110" height="23" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Data_LogAccessRequest_di" bpmnElement="Data_LogAccessRequest">
+        <di:waypoint x="605" y="549" />
+        <di:waypoint x="605" y="620" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Ref_EventJournal_Decline_di" bpmnElement="Ref_EventJournal_Decline">
+        <dc:Bounds x="2920" y="404" width="50" height="39" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2890" y="447" width="110" height="23" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Data_LogAccessDecline_di" bpmnElement="Data_LogAccessDecline">
+        <di:waypoint x="2945" y="391" />
+        <di:waypoint x="2945" y="404" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Ref_EventJournal_Approve_di" bpmnElement="Ref_EventJournal_Approve">
+        <dc:Bounds x="2920" y="625" width="50" height="39" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2890" y="668" width="110" height="23" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Data_LogAccessApprove_di" bpmnElement="Data_LogAccessApprove">
+        <di:waypoint x="2945" y="549" />
+        <di:waypoint x="2945" y="625" />
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>

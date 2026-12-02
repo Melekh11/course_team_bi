@@ -1,0 +1,522 @@
+<mxfile host="Electron" compressed="false" pages="3">
+  <diagram id="gpu-tree" name="Дерево метрик">
+    <mxGraphModel dx="2071" dy="1546" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1950" pageHeight="1160" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="heading" parent="1" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:31px;color:#15243A&quot;&gt;&lt;b&gt;Дерево метрик GPU&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:15px;color:#44566F&quot;&gt;Предоставление доступа и использование GPU · номера на карточках соответствуют проблемам AS IS из § 2.1.2&lt;/span&gt;" vertex="1">
+          <mxGeometry height="82" width="1866" x="42" y="23" as="geometry" />
+        </mxCell>
+        <mxCell id="6d8pM7HI4p4tI8wwyllW-1" edge="1" parent="1" source="gpu" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="supply" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gpu" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#172D49;strokeColor=#172D49;align=center;verticalAlign=middle;spacing=12;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:24px;color:#FFFFFF&quot;&gt;&lt;b&gt;Предоставление и использование GPU&lt;/b&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="65" width="522" x="714" y="118" as="geometry" />
+        </mxCell>
+        <mxCell id="demand" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#174EAF;strokeColor=#174EAF;align=center;verticalAlign=middle;spacing=4;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:26px;color:#FFFFFF&quot;&gt;&lt;b&gt;Спрос&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:15px;color:#FFFFFF&quot;&gt;Кто запрашивает GPU, как получает доступ и где сталкивается с отказами&lt;/span&gt;" vertex="1">
+          <mxGeometry height="68" width="896" x="42" y="222" as="geometry" />
+        </mxCell>
+        <mxCell id="gpu-demand" edge="1" parent="1" source="gpu" style="html=1;rounded=0;endArrow=none;strokeWidth=3;strokeColor=#174EAF;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="demand">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="975" y="201" />
+              <mxPoint x="490" y="201" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="access" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#EAF2FF;strokeColor=#B8CEEF;align=center;verticalAlign=middle;spacing=5;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:18px;color:#174EAF&quot;&gt;&lt;b&gt;Предоставление доступа&lt;/b&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="52" width="284" x="48" y="329" as="geometry" />
+        </mxCell>
+        <mxCell id="demand-access" edge="1" parent="1" source="demand" style="html=1;rounded=0;endArrow=none;strokeWidth=2;strokeColor=#174EAF;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="access">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="490" y="311" />
+              <mxPoint x="190" y="311" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="A1" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=9;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B8CEEF;align=left;verticalAlign=middle;spacing=7;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;A1 · Срок рассмотрения доступа&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:14px;color:#44566F&quot;&gt;Среднее и P90 от первой заявки по кейсу до выдачи доступа или окончательного отказа, часы. Разбивка по исходам.&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#174EAF&quot;&gt;&lt;b&gt;Проблема 1&lt;/b&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="142" width="271" x="61" y="406" as="geometry" />
+        </mxCell>
+        <mxCell id="access-A1" edge="1" parent="1" source="access" style="html=1;rounded=0;endArrow=none;strokeWidth=2;strokeColor=#B8CEEF;exitX=0.01056338028169014;exitY=1;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="A1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="51" y="392" />
+              <mxPoint x="51" y="477" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="A2" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=9;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B8CEEF;align=left;verticalAlign=middle;spacing=7;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;A2 · Ручные действия на кейс&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:14px;color:#44566F&quot;&gt;Среднее число ручных действий при оформлении доступа. Сравнивать AS IS и TO BE на одном сценарии.&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#174EAF&quot;&gt;&lt;b&gt;Проблема 1&lt;/b&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="142" width="271" x="61" y="564" as="geometry" />
+        </mxCell>
+        <mxCell id="access-A2" edge="1" parent="1" source="access" style="html=1;rounded=0;endArrow=none;strokeWidth=2;strokeColor=#B8CEEF;exitX=0.01056338028169014;exitY=1;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="A2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="51" y="392" />
+              <mxPoint x="51" y="635" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="A3" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=9;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B8CEEF;align=left;verticalAlign=middle;spacing=7;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;A3 · Повторное оформление AD&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:14px;color:#44566F&quot;&gt;Число заявок на повторное членство в AD «ML-разработчик» за месяц.&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#174EAF&quot;&gt;&lt;b&gt;Проблема 2&lt;/b&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="142" width="271" x="61" y="722" as="geometry" />
+        </mxCell>
+        <mxCell id="access-A3" edge="1" parent="1" source="access" style="html=1;rounded=0;endArrow=none;strokeWidth=2;strokeColor=#B8CEEF;exitX=0.01056338028169014;exitY=1;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="A3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="51" y="392" />
+              <mxPoint x="51" y="793" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="A4" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=9;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B8CEEF;align=left;verticalAlign=middle;spacing=7;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;A4 · Блокировки после истечения AD&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:14px;color:#44566F&quot;&gt;Число сотрудников, которым за месяц отказано в запуске из-за истечения членства в AD.&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#174EAF&quot;&gt;&lt;b&gt;Проблема 2&lt;/b&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="142" width="271" x="61" y="880" as="geometry" />
+        </mxCell>
+        <mxCell id="access-A4" edge="1" parent="1" source="access" style="html=1;rounded=0;endArrow=none;strokeWidth=2;strokeColor=#B8CEEF;exitX=0.01056338028169014;exitY=1;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="A4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="51" y="392" />
+              <mxPoint x="51" y="951" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="observed" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#EAF2FF;strokeColor=#B8CEEF;align=center;verticalAlign=middle;spacing=5;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:18px;color:#174EAF&quot;&gt;&lt;b&gt;Наблюдаемый спрос&lt;/b&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="52" width="284" x="348" y="329" as="geometry" />
+        </mxCell>
+        <mxCell id="demand-observed" edge="1" parent="1" source="demand" style="html=1;rounded=0;endArrow=none;strokeWidth=2;strokeColor=#174EAF;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="observed">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="490" y="311" />
+              <mxPoint x="490" y="311" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="B1" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=9;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B8CEEF;align=left;verticalAlign=middle;spacing=7;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;B1 · Пользователи GPU в день&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:14px;color:#44566F&quot;&gt;Уникальные сотрудники за день: отдельно запросившие запуск и фактически использовавшие GPU-среду.&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#174EAF&quot;&gt;&lt;b&gt;Проблемы 4, 7&lt;/b&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="142" width="271" x="361" y="406" as="geometry" />
+        </mxCell>
+        <mxCell id="observed-B1" edge="1" parent="1" source="observed" style="html=1;rounded=0;endArrow=none;strokeWidth=2;strokeColor=#B8CEEF;exitX=0.01056338028169014;exitY=1;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="B1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="351" y="392" />
+              <mxPoint x="351" y="477" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="B2" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=9;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B8CEEF;align=left;verticalAlign=middle;spacing=7;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;B2 · Запросы и размер запроса&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:14px;color:#44566F&quot;&gt;Уникальные запросы на запуск в день. Распределение запрошенного числа GPU по кластерам и типам карт.&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#174EAF&quot;&gt;&lt;b&gt;Проблемы 4, 5, 6, 7&lt;/b&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="142" width="271" x="361" y="564" as="geometry" />
+        </mxCell>
+        <mxCell id="observed-B2" edge="1" parent="1" source="observed" style="html=1;rounded=0;endArrow=none;strokeWidth=2;strokeColor=#B8CEEF;exitX=0.01056338028169014;exitY=1;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="B2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="351" y="392" />
+              <mxPoint x="351" y="635" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="B3" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=9;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B8CEEF;align=left;verticalAlign=middle;spacing=7;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;B3 · Запуск к намеченному времени&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:14px;color:#44566F&quot;&gt;Доля задач с плановым сроком в периоде, получивших GPU к этому сроку. Требуется фиксация плана.&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#174EAF&quot;&gt;&lt;b&gt;Проблема 3&lt;/b&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="142" width="271" x="361" y="722" as="geometry" />
+        </mxCell>
+        <mxCell id="observed-B3" edge="1" parent="1" source="observed" style="html=1;rounded=0;endArrow=none;strokeWidth=2;strokeColor=#B8CEEF;exitX=0.01056338028169014;exitY=1;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="B3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="351" y="392" />
+              <mxPoint x="351" y="793" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="unmet" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#EAF2FF;strokeColor=#B8CEEF;align=center;verticalAlign=middle;spacing=5;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:18px;color:#174EAF&quot;&gt;&lt;b&gt;Неудовлетворённый спрос&lt;/b&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="52" width="284" x="648" y="329" as="geometry" />
+        </mxCell>
+        <mxCell id="demand-unmet" edge="1" parent="1" source="demand" style="html=1;rounded=0;endArrow=none;strokeWidth=2;strokeColor=#174EAF;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="unmet">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="490" y="311" />
+              <mxPoint x="790" y="311" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="C1" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=9;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B8CEEF;align=left;verticalAlign=middle;spacing=7;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;C1 · Доля отказов из-за нехватки&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:14px;color:#44566F&quot;&gt;Отказы из-за нехватки / попытки с доступом и в пределах лимита. Отдельно: свободно 0 GPU и свободно меньше запрошенного.&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#174EAF&quot;&gt;&lt;b&gt;Проблемы 3, 4, 5, 7&lt;/b&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="142" width="271" x="661" y="406" as="geometry" />
+        </mxCell>
+        <mxCell id="unmet-C1" edge="1" parent="1" source="unmet" style="html=1;rounded=0;endArrow=none;strokeWidth=2;strokeColor=#B8CEEF;exitX=0.01056338028169014;exitY=1;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="C1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="651" y="392" />
+              <mxPoint x="651" y="477" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="C2" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=9;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B8CEEF;align=left;verticalAlign=middle;spacing=7;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;C2 · Задержка выделения после отказа&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:14px;color:#44566F&quot;&gt;Среднее и P90 от первого отказа из-за нехватки до выделения GPU по тому же запросу, часы.&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#174EAF&quot;&gt;&lt;b&gt;Проблемы 4, 5, 7&lt;/b&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="142" width="271" x="661" y="564" as="geometry" />
+        </mxCell>
+        <mxCell id="unmet-C2" edge="1" parent="1" source="unmet" style="html=1;rounded=0;endArrow=none;strokeWidth=2;strokeColor=#B8CEEF;exitX=0.01056338028169014;exitY=1;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="C2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="651" y="392" />
+              <mxPoint x="651" y="635" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="C3" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=9;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B8CEEF;align=left;verticalAlign=middle;spacing=7;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;C3 · Повторы после отказа&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:14px;color:#44566F&quot;&gt;Число повторных попыток / число запросов с отказом из-за нехватки за окно наблюдения.&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#174EAF&quot;&gt;&lt;b&gt;Проблема 5&lt;/b&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="142" width="271" x="661" y="722" as="geometry" />
+        </mxCell>
+        <mxCell id="unmet-C3" edge="1" parent="1" source="unmet" style="html=1;rounded=0;endArrow=none;strokeWidth=2;strokeColor=#B8CEEF;exitX=0.01056338028169014;exitY=1;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="C3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="651" y="392" />
+              <mxPoint x="651" y="793" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="C4" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=9;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B8CEEF;align=left;verticalAlign=middle;spacing=7;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;C4 · Обеспеченность профильных команд&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:14px;color:#44566F&quot;&gt;Выделенные в запрошенном окне GPU-часы в пределах запроса / запрошенные GPU-часы. Разрез по командам.&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#174EAF&quot;&gt;&lt;b&gt;Проблемы 6, 7&lt;/b&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="142" width="271" x="661" y="880" as="geometry" />
+        </mxCell>
+        <mxCell id="unmet-C4" edge="1" parent="1" source="unmet" style="html=1;rounded=0;endArrow=none;strokeWidth=2;strokeColor=#B8CEEF;exitX=0.01056338028169014;exitY=1;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="C4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="651" y="392" />
+              <mxPoint x="651" y="951" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="supply" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#087362;strokeColor=#087362;align=center;verticalAlign=middle;spacing=4;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:26px;color:#FFFFFF&quot;&gt;&lt;b&gt;Предложение&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:15px;color:#FFFFFF&quot;&gt;Какие мощности есть, кому они доступны и как используются&lt;/span&gt;" vertex="1">
+          <mxGeometry height="68" width="896" x="1012" y="222" as="geometry" />
+        </mxCell>
+        <mxCell id="gpu-supply" edge="1" parent="1" source="gpu" style="html=1;rounded=0;endArrow=none;strokeWidth=3;strokeColor=#087362;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="supply">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="975" y="201" />
+              <mxPoint x="1460" y="201" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="capacity" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#E8F6F1;strokeColor=#AEDCD0;align=center;verticalAlign=middle;spacing=5;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:18px;color:#087362&quot;&gt;&lt;b&gt;Мощность кластеров&lt;/b&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="52" width="284" x="1018" y="329" as="geometry" />
+        </mxCell>
+        <mxCell id="supply-capacity" edge="1" parent="1" source="supply" style="html=1;rounded=0;endArrow=none;strokeWidth=2;strokeColor=#087362;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="capacity">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1460" y="311" />
+              <mxPoint x="1160" y="311" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="D1" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=9;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#AEDCD0;align=left;verticalAlign=middle;spacing=7;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;D1 · Установленная мощность&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:14px;color:#44566F&quot;&gt;Число установленных GPU по модели и кластеру. Номинальный фонд: число GPU × часы периода.&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#087362&quot;&gt;&lt;b&gt;Проблемы 4, 6, 7&lt;/b&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="142" width="271" x="1031" y="406" as="geometry" />
+        </mxCell>
+        <mxCell id="capacity-D1" edge="1" parent="1" source="capacity" style="html=1;rounded=0;endArrow=none;strokeWidth=2;strokeColor=#AEDCD0;exitX=0.01056338028169014;exitY=1;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="D1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1021" y="392" />
+              <mxPoint x="1021" y="477" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="D2" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=9;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#AEDCD0;align=left;verticalAlign=middle;spacing=7;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;D2 · Работоспособный фонд&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:14px;color:#44566F&quot;&gt;GPU-часы оборудования, пригодного к выделению в периоде, с учётом отказов и обслуживания.&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#087362&quot;&gt;&lt;b&gt;Проблемы 4, 6, 7&lt;/b&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="142" width="271" x="1031" y="564" as="geometry" />
+        </mxCell>
+        <mxCell id="capacity-D2" edge="1" parent="1" source="capacity" style="html=1;rounded=0;endArrow=none;strokeWidth=2;strokeColor=#AEDCD0;exitX=0.01056338028169014;exitY=1;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="D2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1021" y="392" />
+              <mxPoint x="1021" y="635" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="D3" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=9;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#AEDCD0;align=left;verticalAlign=middle;spacing=7;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;D3 · Свободные подходящие GPU&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:14px;color:#44566F&quot;&gt;Число свободных GPU нужного типа, которые доступны команде по правилам кластера в момент запроса.&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#087362&quot;&gt;&lt;b&gt;Проблемы 3, 4, 5, 6, 7&lt;/b&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="142" width="271" x="1031" y="722" as="geometry" />
+        </mxCell>
+        <mxCell id="capacity-D3" edge="1" parent="1" source="capacity" style="html=1;rounded=0;endArrow=none;strokeWidth=2;strokeColor=#AEDCD0;exitX=0.01056338028169014;exitY=1;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="D3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1021" y="392" />
+              <mxPoint x="1021" y="793" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="usage" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#E8F6F1;strokeColor=#AEDCD0;align=center;verticalAlign=middle;spacing=5;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:18px;color:#087362&quot;&gt;&lt;b&gt;Выделение и загрузка&lt;/b&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="52" width="284" x="1318" y="329" as="geometry" />
+        </mxCell>
+        <mxCell id="supply-usage" edge="1" parent="1" source="supply" style="html=1;rounded=0;endArrow=none;strokeWidth=2;strokeColor=#087362;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="usage">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1460" y="311" />
+              <mxPoint x="1460" y="311" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="E1" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=9;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#AEDCD0;align=left;verticalAlign=middle;spacing=7;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;E1 · Длительность выделения&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:14px;color:#44566F&quot;&gt;Среднее и P90 от выделения GPU ноутбуку до освобождения, часы на завершённую аллокацию.&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#087362&quot;&gt;&lt;b&gt;Проблемы 8, 9&lt;/b&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="142" width="271" x="1331" y="406" as="geometry" />
+        </mxCell>
+        <mxCell id="usage-E1" edge="1" parent="1" source="usage" style="html=1;rounded=0;endArrow=none;strokeWidth=2;strokeColor=#AEDCD0;exitX=0.01056338028169014;exitY=1;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="E1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1321" y="392" />
+              <mxPoint x="1321" y="477" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="E2" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=9;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#AEDCD0;align=left;verticalAlign=middle;spacing=7;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;E2 · Выделенные GPU-часы&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:14px;color:#44566F&quot;&gt;Сумма времени удержания каждой выделенной GPU за период, по кластерам и командам.&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#087362&quot;&gt;&lt;b&gt;Проблемы 6, 7, 8, 9&lt;/b&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="142" width="271" x="1331" y="564" as="geometry" />
+        </mxCell>
+        <mxCell id="usage-E2" edge="1" parent="1" source="usage" style="html=1;rounded=0;endArrow=none;strokeWidth=2;strokeColor=#AEDCD0;exitX=0.01056338028169014;exitY=1;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="E2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1321" y="392" />
+              <mxPoint x="1321" y="635" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="E3" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=9;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#AEDCD0;align=left;verticalAlign=middle;spacing=7;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;E3 · Простой выделенных GPU&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:14px;color:#44566F&quot;&gt;GPU-часы удержания без вычислений и их доля среди выделенных GPU-часов с телеметрией.&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#087362&quot;&gt;&lt;b&gt;Проблемы 4, 8, 9&lt;/b&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="142" width="271" x="1331" y="722" as="geometry" />
+        </mxCell>
+        <mxCell id="usage-E3" edge="1" parent="1" source="usage" style="html=1;rounded=0;endArrow=none;strokeWidth=2;strokeColor=#AEDCD0;exitX=0.01056338028169014;exitY=1;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="E3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1321" y="392" />
+              <mxPoint x="1321" y="793" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="E4" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=9;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#AEDCD0;align=left;verticalAlign=middle;spacing=7;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;E4 · Работа выделенных GPU&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:14px;color:#44566F&quot;&gt;GPU-часы с вычислениями и их доля среди выделенных GPU-часов с телеметрией.&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#087362&quot;&gt;&lt;b&gt;Проблемы 8, 9&lt;/b&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="142" width="271" x="1331" y="880" as="geometry" />
+        </mxCell>
+        <mxCell id="usage-E4" edge="1" parent="1" source="usage" style="html=1;rounded=0;endArrow=none;strokeWidth=2;strokeColor=#AEDCD0;exitX=0.01056338028169014;exitY=1;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="E4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1321" y="392" />
+              <mxPoint x="1321" y="951" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="control" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#E8F6F1;strokeColor=#AEDCD0;align=center;verticalAlign=middle;spacing=5;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:18px;color:#087362&quot;&gt;&lt;b&gt;Контроль распределения&lt;/b&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="52" width="284" x="1618" y="329" as="geometry" />
+        </mxCell>
+        <mxCell id="supply-control" edge="1" parent="1" source="supply" style="html=1;rounded=0;endArrow=none;strokeWidth=2;strokeColor=#087362;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="control">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1460" y="311" />
+              <mxPoint x="1760" y="311" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="F1" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=9;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#AEDCD0;align=left;verticalAlign=middle;spacing=7;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;F1 · Видимость до запуска&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:14px;color:#44566F&quot;&gt;Попытки с показанной до отправки оценкой доступности / все попытки запуска.&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#087362&quot;&gt;&lt;b&gt;Проблема 3&lt;/b&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="142" width="271" x="1631" y="406" as="geometry" />
+        </mxCell>
+        <mxCell id="control-F1" edge="1" parent="1" source="control" style="html=1;rounded=0;endArrow=none;strokeWidth=2;strokeColor=#AEDCD0;exitX=0.01056338028169014;exitY=1;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="F1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1621" y="392" />
+              <mxPoint x="1621" y="477" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="F2" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=9;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#AEDCD0;align=left;verticalAlign=middle;spacing=7;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;F2 · Нарушение приоритета&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:14px;color:#44566F&quot;&gt;Конфликты, решённые в пользу запроса с меньшим приоритетом / сопоставимые конфликты с известным исходом на кластерах № 1–4.&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#087362&quot;&gt;&lt;b&gt;Проблемы 6, 7&lt;/b&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="142" width="271" x="1631" y="564" as="geometry" />
+        </mxCell>
+        <mxCell id="control-F2" edge="1" parent="1" source="control" style="html=1;rounded=0;endArrow=none;strokeWidth=2;strokeColor=#AEDCD0;exitX=0.01056338028169014;exitY=1;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="F2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1621" y="392" />
+              <mxPoint x="1621" y="635" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="F3" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=9;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#AEDCD0;align=left;verticalAlign=middle;spacing=7;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;F3 · Связность данных&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:14px;color:#44566F&quot;&gt;Доля запросов с полным набором связанных событий: исход, а для состоявшегося запуска — выделение и телеметрия.&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#087362&quot;&gt;&lt;b&gt;Проблема 9&lt;/b&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="142" width="271" x="1631" y="722" as="geometry" />
+        </mxCell>
+        <mxCell id="control-F3" edge="1" parent="1" source="control" style="html=1;rounded=0;endArrow=none;strokeWidth=2;strokeColor=#AEDCD0;exitX=0.01056338028169014;exitY=1;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="F3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1621" y="392" />
+              <mxPoint x="1621" y="793" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="note" parent="1" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:14px;color:#44566F&quot;&gt;Формулы и данные для расчёта приведены на вкладке «Как считать». P90 — значение, в пределах которого укладывается 90 % наблюдений.&lt;/span&gt;" vertex="1">
+          <mxGeometry height="34" width="1866" x="42" y="1038" as="geometry" />
+        </mxCell>
+        <mxCell id="source" parent="1" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;fontSize=15;overflow=hidden;" value="&lt;span style=&quot;font-size:14px;color:#44566F&quot;&gt;&lt;a href=&quot;https://docs.google.com/document/d/14kvVcg0qsojQRQHzULjTYIH045MYmL22I60CL4hh_Ho/edit&quot; style=&quot;color:#174EAF&quot;&gt;Отчёт НИС ВКР. Команда № 4&lt;/a&gt; · § 2.1.1–2.1.2 и § 1.1.3&lt;/span&gt;" vertex="1">
+          <mxGeometry height="34" width="1866" x="42" y="1086" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="gpu-mapping" name="Проблемы AS IS → метрики">
+    <mxGraphModel dx="1430" dy="845" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1450" pageHeight="1130" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="heading" value="&lt;span style=&quot;font-size:31px;color:#15243A&quot;&gt;&lt;b&gt;Проблемы AS IS и показатели&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:15px;color:#44566F&quot;&gt;Нумерация соответствует § 2.1.2 отчёта. Коды в таблице совпадают с карточками на дереве.&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="42" y="23" width="1366" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="col-0" value="&lt;span style=&quot;font-size:16px;color:#FFFFFF&quot;&gt;&lt;b&gt;Проблема AS IS&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#172D49;strokeColor=#172D49;align=left;verticalAlign=middle;spacing=7;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="42" y="121" width="455" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="col-1" value="&lt;span style=&quot;font-size:16px;color:#FFFFFF&quot;&gt;&lt;b&gt;Основные метрики&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#172D49;strokeColor=#172D49;align=left;verticalAlign=middle;spacing=7;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="497" y="121" width="412" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="col-2" value="&lt;span style=&quot;font-size:16px;color:#FFFFFF&quot;&gt;&lt;b&gt;Как читать результат&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#172D49;strokeColor=#172D49;align=left;verticalAlign=middle;spacing=7;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="909" y="121" width="499" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="problem-1" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;1 · Ручное многоэтапное согласование доступа&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=14;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="42" y="164" width="455" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="metrics-1" value="&lt;span style=&quot;font-size:16px;color:#174EAF&quot;&gt;&lt;b&gt;A1 · Срок рассмотрения&lt;br&gt;A2 · Ручные действия на кейс&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=14;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="497" y="164" width="412" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="why-1" value="&lt;span style=&quot;font-size:15px;color:#44566F&quot;&gt;История Jira показывает, где накапливается время. Число действий можно сопоставить на одном контрольном сценарии AS IS и TO BE.&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=14;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="909" y="164" width="499" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="problem-2" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;2 · Ежемесячное повторное оформление доступа&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=14;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="42" y="260" width="455" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="metrics-2" value="&lt;span style=&quot;font-size:16px;color:#174EAF&quot;&gt;&lt;b&gt;A3 · Повторное оформление AD&lt;br&gt;A4 · Блокировки после истечения AD&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=14;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="497" y="260" width="412" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="why-2" value="&lt;span style=&quot;font-size:15px;color:#44566F&quot;&gt;Одна метрика показывает объём повторной работы, другая — сколько сотрудников столкнулось с блокировкой запуска.&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=14;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="909" y="260" width="499" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="problem-3" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;3 · До запуска неизвестно, есть ли свободные GPU&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=14;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="42" y="356" width="455" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="metrics-3" value="&lt;span style=&quot;font-size:16px;color:#174EAF&quot;&gt;&lt;b&gt;F1 · Видимость до запуска&lt;br&gt;B3 · Запуск к намеченному времени&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=14;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="497" y="356" width="412" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="why-3" value="&lt;span style=&quot;font-size:15px;color:#44566F&quot;&gt;F1 измеряет наличие информации у сотрудника. D3 показывает фактическую доступность, C1 — последствия нехватки.&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=14;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="909" y="356" width="499" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="problem-4" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;4 · Запрошенного числа GPU не хватает при запуске&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=14;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="42" y="452" width="455" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="metrics-4" value="&lt;span style=&quot;font-size:16px;color:#174EAF&quot;&gt;&lt;b&gt;C1 · Доля отказов из-за нехватки&lt;br&gt;C2 · Задержка выделения&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=14;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="497" y="452" width="412" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="why-4" value="&lt;span style=&quot;font-size:15px;color:#44566F&quot;&gt;B1–B2 показывают масштаб спроса. Вместе с D1–D3 и E3 проверьте, совпадают ли отказы с простоем подходящих GPU в том же кластере.&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=14;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="909" y="452" width="499" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="problem-5" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;5 · При частичной нехватке запрос отклоняется и не ставится в очередь&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=14;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="42" y="548" width="455" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="metrics-5" value="&lt;span style=&quot;font-size:16px;color:#174EAF&quot;&gt;&lt;b&gt;C1 · Отказы при частичной нехватке&lt;br&gt;C3 · Повторы после отказа&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=14;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="497" y="548" width="412" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="why-5" value="&lt;span style=&quot;font-size:15px;color:#44566F&quot;&gt;C2 показывает задержку после первого отказа. D3 нужен, чтобы отличить частичную нехватку от ситуации без свободных подходящих GPU.&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=14;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="909" y="548" width="499" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="problem-6" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;6 · При одновременных запросах порядок выделения GPU непрозрачен&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=14;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="42" y="644" width="455" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="metrics-6" value="&lt;span style=&quot;font-size:16px;color:#174EAF&quot;&gt;&lt;b&gt;F2 · Нарушение приоритета&lt;br&gt;C4 · Обеспеченность команд&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=14;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="497" y="644" width="412" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="why-6" value="&lt;span style=&quot;font-size:15px;color:#44566F&quot;&gt;B2, D1–D3 и E2 помогают сопоставить конкурирующие запросы, доступный фонд и выделение. F2 применим там, где приоритет задан.&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=14;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="909" y="644" width="499" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="problem-7" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;7 · Профильным командам не хватает GPU-часов&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=14;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="42" y="740" width="455" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="metrics-7" value="&lt;span style=&quot;font-size:16px;color:#174EAF&quot;&gt;&lt;b&gt;C4 · Обеспеченность профильных команд&lt;br&gt;C1 · Отказы в разрезе команд&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=14;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="497" y="740" width="412" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="why-7" value="&lt;span style=&quot;font-size:15px;color:#44566F&quot;&gt;B1–B2, C2, D1–D3, E2 и F2 показывают спрос, задержки, мощности, фактическое выделение и соблюдение приоритета.&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=14;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="909" y="740" width="499" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="problem-8" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;8 · Активные среды удерживают GPU между вычислениями&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=14;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="42" y="836" width="455" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="metrics-8" value="&lt;span style=&quot;font-size:16px;color:#174EAF&quot;&gt;&lt;b&gt;E3 · Простой выделенных GPU&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=14;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="497" y="836" width="412" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="why-8" value="&lt;span style=&quot;font-size:15px;color:#44566F&quot;&gt;E1, E2 и E4 показывают длительность удержания, общий объём выделения и часть времени с вычислениями.&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=14;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="909" y="836" width="499" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="problem-9" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;9 · Заявки, выделения и загрузка учитываются разрозненно&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=14;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="42" y="932" width="455" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="metrics-9" value="&lt;span style=&quot;font-size:16px;color:#174EAF&quot;&gt;&lt;b&gt;F3 · Связность данных&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=14;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="497" y="932" width="412" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="why-9" value="&lt;span style=&quot;font-size:15px;color:#44566F&quot;&gt;E1–E4 — примеры показателей, для которых нужны связанные события выделения или телеметрия. F3 показывает полноту этой связи.&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=14;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="909" y="932" width="499" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="source" value="&lt;span style=&quot;font-size:14px;color:#44566F&quot;&gt;&lt;a href=&quot;https://docs.google.com/document/d/14kvVcg0qsojQRQHzULjTYIH045MYmL22I60CL4hh_Ho/edit&quot; style=&quot;color:#174EAF&quot;&gt;Отчёт НИС ВКР. Команда № 4&lt;/a&gt; · § 2.1.1–2.1.2 и § 1.1.3&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="42" y="1056" width="1366" height="34" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="gpu-definitions" name="Как считать">
+    <mxGraphModel dx="1430" dy="845" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1450" pageHeight="1020" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="heading" value="&lt;span style=&quot;font-size:31px;color:#15243A&quot;&gt;&lt;b&gt;Как считать показатели&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:15px;color:#44566F&quot;&gt;Поля и условия для расчёта базовой линии AS IS и сопоставления с TO BE.&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="42" y="23" width="1366" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="col-0" value="&lt;span style=&quot;font-size:16px;color:#FFFFFF&quot;&gt;&lt;b&gt;Предполагаемый источник&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#172D49;strokeColor=#172D49;align=left;verticalAlign=middle;spacing=7;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="42" y="121" width="327" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="col-1" value="&lt;span style=&quot;font-size:16px;color:#FFFFFF&quot;&gt;&lt;b&gt;Метрики&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#172D49;strokeColor=#172D49;align=left;verticalAlign=middle;spacing=7;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="369" y="121" width="302" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="col-2" value="&lt;span style=&quot;font-size:16px;color:#FFFFFF&quot;&gt;&lt;b&gt;Что потребуется связать&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#172D49;strokeColor=#172D49;align=left;verticalAlign=middle;spacing=7;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="671" y="121" width="737" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="source-name-0" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;Jira и события AD&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=12;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="42" y="164" width="327" height="83" as="geometry" />
+        </mxCell>
+        <mxCell id="source-codes-0" value="&lt;span style=&quot;font-size:15px;color:#174EAF&quot;&gt;&lt;b&gt;A1–A4&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=12;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="369" y="164" width="302" height="83" as="geometry" />
+        </mxCell>
+        <mxCell id="source-events-0" value="&lt;span style=&quot;font-size:15px;color:#44566F&quot;&gt;Кейс, тикеты и их этапы, исход, события выдачи и истечения прав. Для A4 нужна причина отказа в запуске. Для A2 часть ручных действий можно учесть по BPMN или наблюдению.&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=9;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="671" y="164" width="737" height="83" as="geometry" />
+        </mxCell>
+        <mxCell id="source-name-1" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;Журнал запусков Jupyter&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=12;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="42" y="247" width="327" height="83" as="geometry" />
+        </mxCell>
+        <mxCell id="source-codes-1" value="&lt;span style=&quot;font-size:15px;color:#174EAF&quot;&gt;&lt;b&gt;B1–B3, C1–C4, D3, F1–F3&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=12;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="369" y="247" width="302" height="83" as="geometry" />
+        </mxCell>
+        <mxCell id="source-events-1" value="&lt;span style=&quot;font-size:15px;color:#44566F&quot;&gt;Идентификаторы запроса и попытки, время, команда, кластер, тип и количество GPU, исход, причина отказа, снимок доступности и показ оценки. Для B3 нужно плановое время, для C4 — запрошенное окно.&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=9;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="671" y="247" width="737" height="83" as="geometry" />
+        </mxCell>
+        <mxCell id="source-name-2" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;Инвентарь и состояние кластеров&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=12;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="42" y="330" width="327" height="83" as="geometry" />
+        </mxCell>
+        <mxCell id="source-codes-2" value="&lt;span style=&quot;font-size:15px;color:#174EAF&quot;&gt;&lt;b&gt;D1–D3, F2&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=12;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="369" y="330" width="302" height="83" as="geometry" />
+        </mxCell>
+        <mxCell id="source-events-2" value="&lt;span style=&quot;font-size:15px;color:#44566F&quot;&gt;Интервалы работоспособности GPU и принадлежность к кластеру, правила допуска и приоритета. Для F2 нужна история конкурирующих запросов и решений.&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=9;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="671" y="330" width="737" height="83" as="geometry" />
+        </mxCell>
+        <mxCell id="source-name-3" value="&lt;span style=&quot;font-size:16px;color:#15243A&quot;&gt;&lt;b&gt;События среды и телеметрия GPU&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=12;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="42" y="413" width="327" height="83" as="geometry" />
+        </mxCell>
+        <mxCell id="source-codes-3" value="&lt;span style=&quot;font-size:15px;color:#174EAF&quot;&gt;&lt;b&gt;B1, C2, C4, E1–E4, F3&lt;/b&gt;&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=12;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="369" y="413" width="302" height="83" as="geometry" />
+        </mxCell>
+        <mxCell id="source-events-3" value="&lt;span style=&quot;font-size:15px;color:#44566F&quot;&gt;Запуск среды, выделение и освобождение каждой GPU, временные интервалы нагрузки и связь с запросом. Собирать с одинаковым шагом для сравнения кластеров.&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=9;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="671" y="413" width="737" height="83" as="geometry" />
+        </mxCell>
+        <mxCell id="rule-0" value="&lt;span style=&quot;font-size:18px;color:#15243A&quot;&gt;&lt;b&gt;Запрос, попытка и ожидание&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:15px;color:#44566F&quot;&gt;Повторная отправка по одной задаче — новая попытка с тем же ID запроса. C1 считается по попыткам, B2 и C3 — с учётом уникальных запросов. C2 считается по запросам, которые получили GPU. Отдельно показывайте число запросов без запуска к концу окна наблюдения.&lt;/span&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=9;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="42" y="521" width="672" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="rule-1" value="&lt;span style=&quot;font-size:18px;color:#15243A&quot;&gt;&lt;b&gt;Единицы и разрезы&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:15px;color:#44566F&quot;&gt;GPU-часы — сумма длительностей по картам: 2 GPU × 3 ч = 6 GPU-ч. Считайте отдельно по модели GPU, кластеру и команде там, где применимо. Для кластеров № 1–4 учитывайте закреплённое направление, № 5–6 показывайте как общий пул.&lt;/span&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=9;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="736" y="521" width="672" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="rule-2" value="&lt;span style=&quot;font-size:18px;color:#15243A&quot;&gt;&lt;b&gt;Свободные карты и простой среды&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:15px;color:#44566F&quot;&gt;D3 измеряется на момент запроса с учётом его параметров; значения разных команд могут описывать одни и те же карты. Для E3 и E4 используйте единый критерий вычислительной активности; интервалы без телеметрии показывайте отдельно.&lt;/span&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=9;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="42" y="655" width="672" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="rule-3" value="&lt;span style=&quot;font-size:18px;color:#15243A&quot;&gt;&lt;b&gt;Обеспеченность и конфликт приоритетов&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:15px;color:#44566F&quot;&gt;C4 засчитывает GPU-часы по тому же запросу в пределах запрошенного числа GPU и окна. Без длительности используйте долю полных запусков в срок. Для F2 сравнивайте допустимые одновременные запросы на один ресурс с известным различием в приоритете.&lt;/span&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=9;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="736" y="655" width="672" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="rule-4" value="&lt;span style=&quot;font-size:18px;color:#15243A&quot;&gt;&lt;b&gt;Базовая линия AS IS&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:15px;color:#44566F&quot;&gt;F1 равен 0 для сценария § 2.1.2, где доступность проверяется только при запуске. Для остальных метрик нужны данные; при неполных журналах, отсутствии планового времени или нулевом знаменателе помечайте показатель как «нет данных». Сохраняйте единое окно и разрезы для AS IS и TO BE.&lt;/span&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#D5DFEB;align=left;verticalAlign=middle;spacing=9;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="42" y="789" width="1366" height="101" as="geometry" />
+        </mxCell>
+        <mxCell id="source" value="&lt;span style=&quot;font-size:14px;color:#44566F&quot;&gt;&lt;a href=&quot;https://docs.google.com/document/d/14kvVcg0qsojQRQHzULjTYIH045MYmL22I60CL4hh_Ho/edit&quot; style=&quot;color:#174EAF&quot;&gt;Отчёт НИС ВКР. Команда № 4&lt;/a&gt; · § 2.1.1–2.1.2 и § 1.1.3&lt;/span&gt;" style="rounded=0;absoluteArcSize=1;arcSize=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;fontSize=15;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="42" y="924" width="1366" height="34" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
