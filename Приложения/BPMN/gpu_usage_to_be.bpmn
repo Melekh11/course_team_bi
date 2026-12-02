@@ -1,0 +1,1431 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_GPU_Usage_ToBe" targetNamespace="urn:team-course:bpmn:gpu-access" exporter="Camunda Modeler" exporterVersion="5.54.0">
+  <bpmn:dataStore id="Store_Quota_Usage" name="Квотница" />
+  <bpmn:dataStore id="Store_Rights_Usage" name="Реестр прав доступа" />
+  <bpmn:collaboration id="Collaboration_Usage_ToBe">
+    <bpmn:participant id="Participant_Usage" name="Использование GPU-ресурсов · TO BE" processRef="Process_GPU_Usage_ToBe" />
+    <bpmn:participant id="Participant_Colab" name="Корпоративный Colab" />
+    <bpmn:participant id="Participant_Cluster" name="GPU-кластер" />
+    <bpmn:messageFlow id="Msg_Scheduling" name="Запросы выделения и вытеснения" sourceRef="Activity_Schedule" targetRef="Participant_Cluster" />
+    <bpmn:messageFlow id="Msg_Capacity" name="Состояние и результаты операций" sourceRef="Participant_Cluster" targetRef="Activity_Schedule" />
+    <bpmn:messageFlow id="Msg_ColabOpen" name="Запуск, продление и уведомления" sourceRef="Activity_Runtime" targetRef="Participant_Colab" />
+    <bpmn:messageFlow id="Msg_ColabStatus" name="События среды и показания учёта" sourceRef="Participant_Colab" targetRef="Activity_Runtime" />
+    <bpmn:messageFlow id="Msg_CloseColab" name="Остановить GPU-среду" sourceRef="Task_StopAndFree" targetRef="Participant_Colab" />
+    <bpmn:messageFlow id="Msg_Release" name="Освободить GPU" sourceRef="Task_StopAndFree" targetRef="Participant_Cluster" />
+    <bpmn:messageFlow id="Msg_Released" name="Подтверждение освобождения" sourceRef="Participant_Cluster" targetRef="Task_StopAndFree" />
+    <bpmn:messageFlow id="Msg_RequestRuntimeAccess" name="Проверить доступность GPU-среды" sourceRef="Activity_SelectQuota" targetRef="Participant_Colab" />
+    <bpmn:messageFlow id="Msg_RuntimeAccessStatus" name="Доступные среды и статус доступа" sourceRef="Participant_Colab" targetRef="Activity_SelectQuota" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_GPU_Usage_ToBe" name="Использование GPU-ресурсов · TO BE" isExecutable="false">
+    <bpmn:documentation>Путь запроса на запуск корпоративной GPU-среды от выбора квоты до остановки, фактического освобождения GPU и учёта GPU-часов. Новая ИС и планировщик исполняют автоматические проверки и операции в рамках общей дорожки. Подушка — настроенный резерв GPU-часов кластера, а физическое выделение проверяется отдельно. Длительность предупреждения и размеры резервов относятся к настройке квот. Частичное вытеснение до 1 GPU предполагает поддержку изменения выделения в работающей среде.</bpmn:documentation>
+    <bpmn:laneSet id="Diagram_Usage_ToBe_Lanes">
+      <bpmn:lane id="Lane_System" name="Новая ИС управления GPU">
+        <bpmn:flowNodeRef>Gateway_LaunchMerge</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_QuotaConfirmed</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_AssignmentReady</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_StopAndFree</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Settle</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Freed</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_RejectLaunch</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_NotStarted</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_SelectQuota</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_Schedule</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_Runtime</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Event_QueueCancel</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Employee" name="Сотрудник">
+        <bpmn:flowNodeRef>Start_Usage</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SubmitLaunch</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_SubmissionMerge</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Call_RequestAccess_ToBe</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_AccessApproved_ToBe</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_AccessDeclined_ToBe</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_Usage" name="Понадобились GPU для ноутбука">
+      <bpmn:outgoing>Flow_Submit</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="Gateway_SubmissionMerge" gatewayDirection="Converging">
+      <bpmn:incoming>Flow_Submit</bpmn:incoming>
+      <bpmn:incoming>Flow_AccessGrantedRepeat</bpmn:incoming>
+      <bpmn:outgoing>Flow_SubmitAfterMerge</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:callActivity id="Call_RequestAccess_ToBe" name="Предоставление доступа к GPU-ресурсам" calledElement="Process_GPU_Access_ToBe">
+      <bpmn:documentation>Если Colab не показывает доступную GPU-среду из-за прав или выбранные условия требуют согласования, сотрудник проходит процесс предоставления доступа TO BE. Вызов возвращает решение.</bpmn:documentation>
+      <bpmn:incoming>Flow_AccessRequired</bpmn:incoming>
+      <bpmn:outgoing>Flow_AccessResult</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:exclusiveGateway id="Gateway_AccessApproved_ToBe" name="Доступ предоставлен?" gatewayDirection="Diverging" default="Flow_AccessDenied">
+      <bpmn:incoming>Flow_AccessResult</bpmn:incoming>
+      <bpmn:outgoing>Flow_AccessGrantedRepeat</bpmn:outgoing>
+      <bpmn:outgoing>Flow_AccessDenied</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="End_AccessDeclined_ToBe" name="Запуск прекращён: доступ не выдан">
+      <bpmn:incoming>Flow_AccessDenied</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="Task_SubmitLaunch" name="Запросить запуск GPU-среды в Colab">
+      <bpmn:documentation>Указать запрашиваемое число GPU, длительность и одобренную заявку, если она уже есть.</bpmn:documentation>
+      <bpmn:incoming>Flow_SubmitAfterMerge</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToCheck</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Gateway_LaunchMerge" gatewayDirection="Converging">
+      <bpmn:incoming>Flow_ToCheck</bpmn:incoming>
+      <bpmn:incoming>Flow_Reselect</bpmn:incoming>
+      <bpmn:outgoing>Flow_Check</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:subProcess id="Activity_SelectQuota" name="Проверить заявку и подтвердить квоту">
+      <bpmn:documentation>Проверка доступности GPU-среды по правам и квоте. Результат передаётся на основной уровень как launchQuotaOutcome: quotaConfirmed, accessRequired или declined.</bpmn:documentation>
+      <bpmn:incoming>Flow_Check</bpmn:incoming>
+      <bpmn:outgoing>Flow_Selection</bpmn:outgoing>
+      <bpmn:ioSpecification>
+        <bpmn:dataInput id="Activity_SelectQuota_Ref_QuotaRead_Input" />
+        <bpmn:dataInput id="Activity_SelectQuota_Ref_RightsRead_Input" />
+        <bpmn:inputSet id="Activity_SelectQuota_inputSet">
+          <bpmn:dataInputRefs>Activity_SelectQuota_Ref_QuotaRead_Input</bpmn:dataInputRefs>
+          <bpmn:dataInputRefs>Activity_SelectQuota_Ref_RightsRead_Input</bpmn:dataInputRefs>
+        </bpmn:inputSet>
+        <bpmn:outputSet id="Activity_SelectQuota_outputSet" />
+      </bpmn:ioSpecification>
+      <bpmn:property id="Property_0eelefc" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="Data_QuotaSelection">
+        <bpmn:sourceRef>Ref_QuotaRead</bpmn:sourceRef>
+        <bpmn:targetRef>Property_0eelefc</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataInputAssociation id="Data_RightsSelection">
+        <bpmn:sourceRef>Ref_RightsRead</bpmn:sourceRef>
+        <bpmn:targetRef>Property_0eelefc</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:startEvent id="Choice_Start" name="Запрос получен">
+        <bpmn:outgoing>Choice_Enter</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:exclusiveGateway id="Choice_Retry" gatewayDirection="Converging">
+        <bpmn:incoming>Choice_Enter</bpmn:incoming>
+        <bpmn:incoming>Choice_AltYes</bpmn:incoming>
+        <bpmn:outgoing>Choice_Evaluate</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:serviceTask id="Choice_Check" name="Проверить допуск и подобрать альтернативу">
+        <bpmn:documentation>Сопоставить ответ Colab о доступных GPU-средах с правами и выбранной квотой. При отсутствии права на GPU-среду или когда выбранная квота требует нового согласования вернуть результат «Требуется предоставление доступа», если доступ можно оформить. Если другую квоту можно предложить при текущих правах, показать причину и условия. После подтверждения смены квоты повторно проверить право и месячный остаток с учётом резервов. Проверить жёсткий максимум 5–6. После отказа от подсказки её не повторять без изменения условий. Нехватка физических GPU в допустимом кластере обрабатывается планировщиком.</bpmn:documentation>
+        <bpmn:incoming>Choice_Evaluate</bpmn:incoming>
+        <bpmn:outgoing>Choice_CheckDone</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="Choice_Route" name="Как обработать запрос?" gatewayDirection="Diverging" default="Choice_Denied">
+        <bpmn:incoming>Choice_CheckDone</bpmn:incoming>
+        <bpmn:outgoing>Choice_Approved</bpmn:outgoing>
+        <bpmn:outgoing>Choice_Offer</bpmn:outgoing>
+        <bpmn:outgoing>Choice_RequireAccess</bpmn:outgoing>
+        <bpmn:outgoing>Choice_Denied</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:userTask id="Choice_Ask" name="Подтвердить или отклонить предложенную квоту">
+        <bpmn:documentation>Сотрудник явно подтверждает смену квоты. При отказе исходная квота сохраняется, если она по-прежнему подходит. Иначе попытка запуска завершается.</bpmn:documentation>
+        <bpmn:incoming>Choice_Offer</bpmn:incoming>
+        <bpmn:outgoing>Choice_Answer</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:exclusiveGateway id="Choice_Accepted" name="Смена подтверждена?" gatewayDirection="Diverging" default="Choice_AltNo">
+        <bpmn:incoming>Choice_Answer</bpmn:incoming>
+        <bpmn:outgoing>Choice_AltYes</bpmn:outgoing>
+        <bpmn:outgoing>Choice_AltNo</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:exclusiveGateway id="Choice_Original" name="Исходная квота подходит?" gatewayDirection="Diverging" default="Choice_OriginalNo">
+        <bpmn:incoming>Choice_AltNo</bpmn:incoming>
+        <bpmn:outgoing>Choice_OriginalYes</bpmn:outgoing>
+        <bpmn:outgoing>Choice_OriginalNo</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:endEvent id="Choice_NeedAccess" name="Требуется предоставить доступ">
+        <bpmn:documentation>Результат для основного процесса — launchQuotaOutcome = accessRequired.</bpmn:documentation>
+        <bpmn:incoming>Choice_RequireAccess</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:endEvent id="Choice_Ready" name="Квота подтверждена">
+        <bpmn:documentation>Результат для основного процесса — launchQuotaOutcome = quotaConfirmed.</bpmn:documentation>
+        <bpmn:incoming>Choice_Approved</bpmn:incoming>
+        <bpmn:incoming>Choice_OriginalYes</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:endEvent id="Choice_Stopped" name="Квота не подтверждена">
+        <bpmn:documentation>Результат для основного процесса — launchQuotaOutcome = declined.</bpmn:documentation>
+        <bpmn:incoming>Choice_Denied</bpmn:incoming>
+        <bpmn:incoming>Choice_OriginalNo</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Choice_Enter" sourceRef="Choice_Start" targetRef="Choice_Retry" />
+      <bpmn:sequenceFlow id="Choice_Evaluate" sourceRef="Choice_Retry" targetRef="Choice_Check" />
+      <bpmn:sequenceFlow id="Choice_CheckDone" sourceRef="Choice_Check" targetRef="Choice_Route" />
+      <bpmn:sequenceFlow id="Choice_Approved" name="Допуск подтверждён" sourceRef="Choice_Route" targetRef="Choice_Ready">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${launchRoute == 'eligible'}</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Choice_Offer" name="Предложить другую квоту" sourceRef="Choice_Route" targetRef="Choice_Ask">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${launchRoute == 'alternative'}</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Choice_RequireAccess" name="Нет права на GPU-среду" sourceRef="Choice_Route" targetRef="Choice_NeedAccess">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${launchRoute == 'approval'}</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Choice_Denied" name="Квота недоступна" sourceRef="Choice_Route" targetRef="Choice_Stopped" />
+      <bpmn:sequenceFlow id="Choice_Answer" sourceRef="Choice_Ask" targetRef="Choice_Accepted" />
+      <bpmn:sequenceFlow id="Choice_AltYes" name="Да, перепроверить выбранную квоту" sourceRef="Choice_Accepted" targetRef="Choice_Retry">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${alternativeConfirmed == true}</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Choice_AltNo" name="Нет" sourceRef="Choice_Accepted" targetRef="Choice_Original" />
+      <bpmn:sequenceFlow id="Choice_OriginalYes" name="Да, оставить исходную" sourceRef="Choice_Original" targetRef="Choice_Ready">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${originalQuotaEligible == true}</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Choice_OriginalNo" name="Нет" sourceRef="Choice_Original" targetRef="Choice_Stopped" />
+    </bpmn:subProcess>
+    <bpmn:exclusiveGateway id="Gateway_QuotaConfirmed" name="Результат проверки доступа и квоты?" gatewayDirection="Diverging" default="Flow_QuotaDeclined">
+      <bpmn:incoming>Flow_Selection</bpmn:incoming>
+      <bpmn:outgoing>Flow_QuotaOkay</bpmn:outgoing>
+      <bpmn:outgoing>Flow_AccessRequired</bpmn:outgoing>
+      <bpmn:outgoing>Flow_QuotaDeclined</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:subProcess id="Activity_Schedule" name="Дождаться и выделить GPU">
+      <bpmn:incoming>Flow_QuotaOkay</bpmn:incoming>
+      <bpmn:outgoing>Flow_Allocation</bpmn:outgoing>
+      <bpmn:startEvent id="Queue_Start" name="Квота подтверждена">
+        <bpmn:outgoing>Queue_In</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:exclusiveGateway id="Queue_Recheck" gatewayDirection="Converging">
+        <bpmn:incoming>Queue_In</bpmn:incoming>
+        <bpmn:incoming>Queue_CommitRetry</bpmn:incoming>
+        <bpmn:incoming>Queue_RecheckCapacity</bpmn:incoming>
+        <bpmn:incoming>Queue_Revived</bpmn:incoming>
+        <bpmn:outgoing>Queue_ScanNow</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:serviceTask id="Queue_Scan" name="Проверить очередь, доступ и свободные GPU">
+        <bpmn:documentation>Учитывать подходящие кластеры в рамках выбранной квоты, текущий остаток и одобрение. Проверить порядок по классам приоритета и времени подачи среди подходящих запросов. Заявка, утратившая допуск, возвращается на проверку квоты.</bpmn:documentation>
+        <bpmn:incoming>Queue_ScanNow</bpmn:incoming>
+        <bpmn:outgoing>Queue_Scanned</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="Queue_Valid" name="Условия действуют?" gatewayDirection="Diverging" default="Queue_RecheckQuota">
+        <bpmn:incoming>Queue_Scanned</bpmn:incoming>
+        <bpmn:outgoing>Queue_StillValid</bpmn:outgoing>
+        <bpmn:outgoing>Queue_RecheckQuota</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:exclusiveGateway id="Queue_Free" name="GPU хватает для запуска?" gatewayDirection="Diverging" default="Queue_NoFree">
+        <bpmn:incoming>Queue_StillValid</bpmn:incoming>
+        <bpmn:outgoing>Queue_HasFree</bpmn:outgoing>
+        <bpmn:outgoing>Queue_NoFree</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:serviceTask id="Queue_Commit" name="Зарезервировать GPU-часы и выделить GPU">
+        <bpmn:documentation>Повторно проверить условия и зафиксировать взаимосвязанные резервы GPU-часов и GPU. При сбое снять частичные резервы. После подтверждения заявка покидает очередь.</bpmn:documentation>
+        <bpmn:incoming>Queue_HasFree</bpmn:incoming>
+        <bpmn:outgoing>Queue_Allocated</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="Queue_Committed" name="Резервы подтверждены?" gatewayDirection="Diverging" default="Queue_CommitRetry">
+        <bpmn:incoming>Queue_Allocated</bpmn:incoming>
+        <bpmn:outgoing>Queue_Done</bpmn:outgoing>
+        <bpmn:outgoing>Queue_CommitRetry</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:endEvent id="Queue_Assigned" name="GPU выделены">
+        <bpmn:incoming>Queue_Done</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:endEvent id="Queue_Invalid" name="Перепроверить квоту">
+        <bpmn:incoming>Queue_RecheckQuota</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:serviceTask id="Queue_Plan" name="Найти план вытеснения для ожидающей заявки">
+        <bpmn:documentation>Оценить доступные GPU и освобождение у строго менее приоритетных сред. План подходит только если высвобождает достаточно совместимых GPU на одном разрешённом кластере. Для целевого сценария уменьшать выделение до 1 GPU, сохраняя работу среды. Невозможное уменьшение не включается в план.</bpmn:documentation>
+        <bpmn:incoming>Queue_NoFree</bpmn:incoming>
+        <bpmn:outgoing>Queue_PlanDone</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="Queue_Feasible" name="После вытеснения заявка стартует?" gatewayDirection="Diverging" default="Queue_NoPlan">
+        <bpmn:incoming>Queue_PlanDone</bpmn:incoming>
+        <bpmn:outgoing>Queue_HasPlan</bpmn:outgoing>
+        <bpmn:outgoing>Queue_NoPlan</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:serviceTask id="Queue_Warn" name="Предупредить о снижении выделения до 1 GPU">
+        <bpmn:documentation>Сообщить затронутым сотрудникам текущее и целевое число GPU и время изменения.</bpmn:documentation>
+        <bpmn:incoming>Queue_HasPlan</bpmn:incoming>
+        <bpmn:outgoing>Queue_Warned</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:intermediateCatchEvent id="Queue_Grace" name="Время предупреждения прошло">
+        <bpmn:incoming>Queue_Warned</bpmn:incoming>
+        <bpmn:outgoing>Queue_GracePassed</bpmn:outgoing>
+        <bpmn:timerEventDefinition id="Queue_Grace_Definition">
+          <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">${preemptionGracePeriod}</bpmn:timeDuration>
+        </bpmn:timerEventDefinition>
+      </bpmn:intermediateCatchEvent>
+      <bpmn:serviceTask id="Queue_Execute" name="Перепроверить и выполнить вытеснение">
+        <bpmn:documentation>Если запрос по-прежнему допущен, стоит первым среди подходящих, и план даёт достаточно GPU, выполнить только нужное уменьшение. Если GPU уже освободились, пропустить вытеснение. Перед повторной проверкой получить подтверждение фактически освобождённых GPU. При срыве плана ждать следующего изменения состояния.</bpmn:documentation>
+        <bpmn:incoming>Queue_GracePassed</bpmn:incoming>
+        <bpmn:outgoing>Queue_Executed</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="Queue_CapacityReady" name="Можно повторить выделение сейчас?" gatewayDirection="Diverging" default="Queue_PlanFailed">
+        <bpmn:incoming>Queue_Executed</bpmn:incoming>
+        <bpmn:outgoing>Queue_RecheckCapacity</bpmn:outgoing>
+        <bpmn:outgoing>Queue_PlanFailed</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:exclusiveGateway id="Queue_WaitMerge" gatewayDirection="Converging">
+        <bpmn:incoming>Queue_NoPlan</bpmn:incoming>
+        <bpmn:incoming>Queue_PlanFailed</bpmn:incoming>
+        <bpmn:outgoing>Queue_Wait</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:serviceTask id="Queue_Place" name="Поставить или обновить заявку в очереди">
+        <bpmn:documentation>Хранить время поступления и класс. Повторная проверка сохраняет позицию заявки, если её условия не изменились. Сотруднику доступен статус ожидания.</bpmn:documentation>
+        <bpmn:incoming>Queue_Wait</bpmn:incoming>
+        <bpmn:outgoing>Queue_Parked</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:intermediateCatchEvent id="Queue_Wakeup" name="Изменились ресурсы или условия очереди">
+        <bpmn:documentation>Например, другая среда завершилась, истёк тайм-аут подтверждённого простоя или изменились права и остаток.</bpmn:documentation>
+        <bpmn:incoming>Queue_Parked</bpmn:incoming>
+        <bpmn:outgoing>Queue_Revived</bpmn:outgoing>
+        <bpmn:conditionalEventDefinition id="Queue_Wakeup_Definition">
+          <bpmn:condition xsi:type="bpmn:tFormalExpression">${queueRecheckReady == true}</bpmn:condition>
+        </bpmn:conditionalEventDefinition>
+      </bpmn:intermediateCatchEvent>
+      <bpmn:sequenceFlow id="Queue_In" sourceRef="Queue_Start" targetRef="Queue_Recheck" />
+      <bpmn:sequenceFlow id="Queue_ScanNow" sourceRef="Queue_Recheck" targetRef="Queue_Scan" />
+      <bpmn:sequenceFlow id="Queue_Scanned" sourceRef="Queue_Scan" targetRef="Queue_Valid" />
+      <bpmn:sequenceFlow id="Queue_StillValid" name="Да" sourceRef="Queue_Valid" targetRef="Queue_Free">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${launchStillAdmissible == true}</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Queue_RecheckQuota" name="Нет" sourceRef="Queue_Valid" targetRef="Queue_Invalid" />
+      <bpmn:sequenceFlow id="Queue_HasFree" name="Да" sourceRef="Queue_Free" targetRef="Queue_Commit">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${capacityReadyForThisRequest == true}</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Queue_NoFree" name="Нет" sourceRef="Queue_Free" targetRef="Queue_Plan" />
+      <bpmn:sequenceFlow id="Queue_Allocated" sourceRef="Queue_Commit" targetRef="Queue_Committed" />
+      <bpmn:sequenceFlow id="Queue_Done" name="Да" sourceRef="Queue_Committed" targetRef="Queue_Assigned">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${assignmentReady == true}</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Queue_CommitRetry" name="Нет, проверить снова" sourceRef="Queue_Committed" targetRef="Queue_Recheck" />
+      <bpmn:sequenceFlow id="Queue_PlanDone" sourceRef="Queue_Plan" targetRef="Queue_Feasible" />
+      <bpmn:sequenceFlow id="Queue_HasPlan" name="Да" sourceRef="Queue_Feasible" targetRef="Queue_Warn">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${preemptionEnoughAndHigherPriority == true}</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Queue_NoPlan" name="Нет" sourceRef="Queue_Feasible" targetRef="Queue_WaitMerge" />
+      <bpmn:sequenceFlow id="Queue_Warned" sourceRef="Queue_Warn" targetRef="Queue_Grace" />
+      <bpmn:sequenceFlow id="Queue_GracePassed" sourceRef="Queue_Grace" targetRef="Queue_Execute" />
+      <bpmn:sequenceFlow id="Queue_Executed" sourceRef="Queue_Execute" targetRef="Queue_CapacityReady" />
+      <bpmn:sequenceFlow id="Queue_RecheckCapacity" name="Да, проверить свободные GPU" sourceRef="Queue_CapacityReady" targetRef="Queue_Recheck">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${recheckAfterPreemption == true}</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Queue_PlanFailed" name="Нет" sourceRef="Queue_CapacityReady" targetRef="Queue_WaitMerge" />
+      <bpmn:sequenceFlow id="Queue_Wait" sourceRef="Queue_WaitMerge" targetRef="Queue_Place" />
+      <bpmn:sequenceFlow id="Queue_Parked" sourceRef="Queue_Place" targetRef="Queue_Wakeup" />
+      <bpmn:sequenceFlow id="Queue_Revived" sourceRef="Queue_Wakeup" targetRef="Queue_Recheck" />
+      <bpmn:textAnnotation id="Note_Priority">
+        <bpmn:text>Кластеры 1–4: квоты команд выше public-квоты бизнес-линии. Кластеры 5–6: сотрудники без закреплённого кластера выше пользователей с закреплённым. Внутри одного класса — время подачи.</bpmn:text>
+      </bpmn:textAnnotation>
+      <bpmn:association id="Note_Priority_Association" associationDirection="None" sourceRef="Queue_Scan" targetRef="Note_Priority" />
+    </bpmn:subProcess>
+    <bpmn:exclusiveGateway id="Gateway_AssignmentReady" name="GPU выделены?" gatewayDirection="Diverging" default="Flow_Reselect">
+      <bpmn:incoming>Flow_Allocation</bpmn:incoming>
+      <bpmn:outgoing>Flow_Reselect</bpmn:outgoing>
+      <bpmn:outgoing>Flow_StartSession</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:subProcess id="Activity_Runtime" name="Управлять работой GPU-среды">
+      <bpmn:incoming>Flow_StartSession</bpmn:incoming>
+      <bpmn:outgoing>Flow_StopRuntime</bpmn:outgoing>
+      <bpmn:startEvent id="Run_Start" name="Резервы подтверждены">
+        <bpmn:outgoing>Run_Enter</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:serviceTask id="Run_Open" name="Запустить GPU-среду в Colab">
+        <bpmn:incoming>Run_Enter</bpmn:incoming>
+        <bpmn:outgoing>Run_StartedCheck</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="Run_Started" name="Среда запущена?" gatewayDirection="Diverging" default="Run_StartFailed">
+        <bpmn:incoming>Run_StartedCheck</bpmn:incoming>
+        <bpmn:outgoing>Run_StartedYes</bpmn:outgoing>
+        <bpmn:outgoing>Run_StartFailed</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:exclusiveGateway id="Run_Listen" gatewayDirection="Converging">
+        <bpmn:incoming>Run_StartedYes</bpmn:incoming>
+        <bpmn:incoming>Run_Continue</bpmn:incoming>
+        <bpmn:outgoing>Run_Wait</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:intermediateCatchEvent id="Run_Change" name="Получено событие работающей среды">
+        <bpmn:documentation>Сотрудник работает в Colab между событиями. ИС последовательно обрабатывает обновления учёта, подтверждённые изменения GPU, ответы тимлида и причины завершения.</bpmn:documentation>
+        <bpmn:incoming>Run_Wait</bpmn:incoming>
+        <bpmn:outgoing>Run_EventArrived</bpmn:outgoing>
+        <bpmn:conditionalEventDefinition id="Run_Change_Definition">
+          <bpmn:condition xsi:type="bpmn:tFormalExpression">${runtimeEventReady == true}</bpmn:condition>
+        </bpmn:conditionalEventDefinition>
+      </bpmn:intermediateCatchEvent>
+      <bpmn:exclusiveGateway id="Run_Dispatch" name="Какое событие получено?" gatewayDirection="Diverging" default="Run_EndRequested">
+        <bpmn:incoming>Run_EventArrived</bpmn:incoming>
+        <bpmn:outgoing>Run_Resized</bpmn:outgoing>
+        <bpmn:outgoing>Run_ExtensionResolution</bpmn:outgoing>
+        <bpmn:outgoing>Run_BudgetLow</bpmn:outgoing>
+        <bpmn:outgoing>Run_EndRequested</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:serviceTask id="Run_Resize" name="Зафиксировать уменьшение числа GPU">
+        <bpmn:documentation>После предупреждения и команды планировщика подтвердить новое выделение, обычно 1 GPU. Фактическое освобождение подтверждает кластер. Учитывать расход по старому и новому числу GPU отдельными интервалами. Пересчитать прогноз исчерпания резерва.</bpmn:documentation>
+        <bpmn:incoming>Run_Resized</bpmn:incoming>
+        <bpmn:outgoing>Run_AfterReduce</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:serviceTask id="Run_ApplyDecision" name="Обработать решение по продлению">
+        <bpmn:documentation>По положительному решению повторно проверить условия и зарезервировать дополнительный объём, пока среда активна. Зафиксировать отказ или истёкшую заявку, если продление неприменимо.</bpmn:documentation>
+        <bpmn:incoming>Run_ExtensionResolution</bpmn:incoming>
+        <bpmn:outgoing>Run_AfterDecision</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:serviceTask id="Run_WarnBudget" name="Предупредить об остатке резерва">
+        <bpmn:documentation>При остатке X GPU-часов сообщить расход и прогноз времени до исчерпания с учётом числа GPU.</bpmn:documentation>
+        <bpmn:incoming>Run_BudgetLow</bpmn:incoming>
+        <bpmn:outgoing>Run_Warned</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:serviceTask id="Run_TryExtension" name="Проверить и попытаться продлить автоматически">
+        <bpmn:documentation>Зарезервировать только дополнительный объём при доступном остатке и допустимом автоодобрении. Применить правило командной квоты к суммарному объёму заявки. Проверить жёсткий предел запроса на 5–6 по сумме запуска и всех продлений. При необходимости ручного решения передать продление тимлиду, пока резерв действует.</bpmn:documentation>
+        <bpmn:incoming>Run_Warned</bpmn:incoming>
+        <bpmn:outgoing>Run_ExtensionChecked</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="Run_Review" name="Нужно решение тимлида?" gatewayDirection="Diverging" default="Run_NoReview">
+        <bpmn:incoming>Run_ExtensionChecked</bpmn:incoming>
+        <bpmn:outgoing>Run_AskReview</bpmn:outgoing>
+        <bpmn:outgoing>Run_NoReview</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:serviceTask id="Run_Ticket" name="Создать тикет на продление для тимлида">
+        <bpmn:documentation>Ожидание решения не продлевает текущий резерв. Обрабатывать ответ отдельным событием. При остановке закрыть незавершённый запрос.</bpmn:documentation>
+        <bpmn:incoming>Run_AskReview</bpmn:incoming>
+        <bpmn:outgoing>Run_AfterTicket</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="Run_Resume" gatewayDirection="Converging">
+        <bpmn:incoming>Run_NoReview</bpmn:incoming>
+        <bpmn:incoming>Run_AfterReduce</bpmn:incoming>
+        <bpmn:incoming>Run_AfterDecision</bpmn:incoming>
+        <bpmn:incoming>Run_AfterTicket</bpmn:incoming>
+        <bpmn:outgoing>Run_Continue</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:serviceTask id="Run_EndPolicy" name="Определить условия завершения">
+        <bpmn:documentation>При завершении пользователем, подтверждённом простое или невозможности продолжить выбрать остановку. При исчерпании резерва на 1–4 проверить подушку кластера и выдать ограниченный резерв на сохранение, если он доступен. На 5–6 подушка покрывает только технический интервал освобождения после команды остановки.</bpmn:documentation>
+        <bpmn:incoming>Run_EndRequested</bpmn:incoming>
+        <bpmn:outgoing>Run_GraceChecked</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="Run_GraceAllowed" name="Есть резерв на сохранение?" gatewayDirection="Diverging" default="Run_NoGrace">
+        <bpmn:incoming>Run_GraceChecked</bpmn:incoming>
+        <bpmn:outgoing>Run_WithGrace</bpmn:outgoing>
+        <bpmn:outgoing>Run_NoGrace</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:userTask id="Run_Save" name="Сохранить работу в отведённое время">
+        <bpmn:documentation>Уведомить сотрудника о коротком окне, ограниченном подушкой кластера. Фактический расход после окончания рабочего резерва относится на подушку.</bpmn:documentation>
+        <bpmn:incoming>Run_WithGrace</bpmn:incoming>
+        <bpmn:outgoing>Run_Saved</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:boundaryEvent id="Run_SaveDeadline" name="Окно на сохранение истекло" attachedToRef="Run_Save">
+        <bpmn:outgoing>Run_Timeout</bpmn:outgoing>
+        <bpmn:timerEventDefinition id="Run_SaveDeadline_Definition">
+          <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">${safetyGraceDuration}</bpmn:timeDuration>
+        </bpmn:timerEventDefinition>
+      </bpmn:boundaryEvent>
+      <bpmn:exclusiveGateway id="Run_CloseMerge" gatewayDirection="Converging">
+        <bpmn:incoming>Run_NoGrace</bpmn:incoming>
+        <bpmn:incoming>Run_Saved</bpmn:incoming>
+        <bpmn:incoming>Run_Timeout</bpmn:incoming>
+        <bpmn:outgoing>Run_Done</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:endEvent id="Run_Completed" name="Сеанс завершён">
+        <bpmn:incoming>Run_Done</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:endEvent id="Run_OpenFailed" name="Среда не запустилась">
+        <bpmn:incoming>Run_StartFailed</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Run_Enter" sourceRef="Run_Start" targetRef="Run_Open" />
+      <bpmn:sequenceFlow id="Run_StartedCheck" sourceRef="Run_Open" targetRef="Run_Started" />
+      <bpmn:sequenceFlow id="Run_StartedYes" name="Да" sourceRef="Run_Started" targetRef="Run_Listen">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${runtimeStarted == true}</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Run_StartFailed" name="Нет" sourceRef="Run_Started" targetRef="Run_OpenFailed" />
+      <bpmn:sequenceFlow id="Run_Wait" sourceRef="Run_Listen" targetRef="Run_Change" />
+      <bpmn:sequenceFlow id="Run_EventArrived" sourceRef="Run_Change" targetRef="Run_Dispatch" />
+      <bpmn:sequenceFlow id="Run_Resized" name="Вытеснение выполнено" sourceRef="Run_Dispatch" targetRef="Run_Resize">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${runtimeEvent == 'resize'}</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Run_ExtensionResolution" name="Ответ тимлида" sourceRef="Run_Dispatch" targetRef="Run_ApplyDecision">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${runtimeEvent == 'review'}</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Run_BudgetLow" name="Осталось X GPU-часов" sourceRef="Run_Dispatch" targetRef="Run_WarnBudget">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${runtimeEvent == 'lowBalance'}</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Run_EndRequested" name="Завершение, простой или исчерпание" sourceRef="Run_Dispatch" targetRef="Run_EndPolicy" />
+      <bpmn:sequenceFlow id="Run_Warned" sourceRef="Run_WarnBudget" targetRef="Run_TryExtension" />
+      <bpmn:sequenceFlow id="Run_ExtensionChecked" sourceRef="Run_TryExtension" targetRef="Run_Review" />
+      <bpmn:sequenceFlow id="Run_AskReview" name="Да" sourceRef="Run_Review" targetRef="Run_Ticket">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${leadReviewRequired == true}</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Run_NoReview" name="Нет" sourceRef="Run_Review" targetRef="Run_Resume" />
+      <bpmn:sequenceFlow id="Run_AfterReduce" sourceRef="Run_Resize" targetRef="Run_Resume" />
+      <bpmn:sequenceFlow id="Run_AfterDecision" sourceRef="Run_ApplyDecision" targetRef="Run_Resume" />
+      <bpmn:sequenceFlow id="Run_AfterTicket" sourceRef="Run_Ticket" targetRef="Run_Resume" />
+      <bpmn:sequenceFlow id="Run_Continue" name="Продолжить наблюдение" sourceRef="Run_Resume" targetRef="Run_Listen" />
+      <bpmn:sequenceFlow id="Run_GraceChecked" sourceRef="Run_EndPolicy" targetRef="Run_GraceAllowed" />
+      <bpmn:sequenceFlow id="Run_WithGrace" name="Да" sourceRef="Run_GraceAllowed" targetRef="Run_Save">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${safetyGraceGranted == true}</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Run_NoGrace" name="Нет" sourceRef="Run_GraceAllowed" targetRef="Run_CloseMerge" />
+      <bpmn:sequenceFlow id="Run_Saved" sourceRef="Run_Save" targetRef="Run_CloseMerge" />
+      <bpmn:sequenceFlow id="Run_Timeout" sourceRef="Run_SaveDeadline" targetRef="Run_CloseMerge" />
+      <bpmn:sequenceFlow id="Run_Done" sourceRef="Run_CloseMerge" targetRef="Run_Completed" />
+    </bpmn:subProcess>
+    <bpmn:serviceTask id="Task_StopAndFree" name="Остановить среду и освободить GPU">
+      <bpmn:documentation>Дождаться подтверждения фактического освобождения. Закрыть оставшийся запрос на продление.</bpmn:documentation>
+      <bpmn:incoming>Flow_StopRuntime</bpmn:incoming>
+      <bpmn:outgoing>Flow_Settle</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_Settle" name="Списать фактические GPU-часы и снять резервы">
+      <bpmn:documentation>Списать часы в пределах подтверждённого резерва с выбранной квоты. Расход технического завершения отнести на подушку кластера в пределах её правил. Фактическое превышение доступных резервов отметить отдельно. Закрыть неиспользованные резервы заявки и подушки. Расход рассчитывается по времени и фактическому количеству выделенных GPU по интервалам.</bpmn:documentation>
+      <bpmn:incoming>Flow_Settle</bpmn:incoming>
+      <bpmn:outgoing>Flow_EndUsage</bpmn:outgoing>
+      <bpmn:ioSpecification>
+        <bpmn:dataOutput id="Task_Settle_Ref_QuotaSettle_Output" />
+        <bpmn:inputSet id="Task_Settle_inputSet" />
+        <bpmn:outputSet id="Task_Settle_outputSet">
+          <bpmn:dataOutputRefs>Task_Settle_Ref_QuotaSettle_Output</bpmn:dataOutputRefs>
+        </bpmn:outputSet>
+      </bpmn:ioSpecification>
+      <bpmn:dataOutputAssociation id="Data_Settlement">
+        <bpmn:sourceRef>Task_Settle_Ref_QuotaSettle_Output</bpmn:sourceRef>
+        <bpmn:targetRef>Ref_QuotaSettle</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_Freed" name="GPU освобождены, расход учтён">
+      <bpmn:incoming>Flow_EndUsage</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="Task_RejectLaunch" name="Сообщить результат и закрыть запрос">
+      <bpmn:documentation>При отмене ожидания удалить запись очереди и снять временные блокировки. Сообщить причину завершения.</bpmn:documentation>
+      <bpmn:incoming>Flow_QuotaDeclined</bpmn:incoming>
+      <bpmn:incoming>Flow_CancelQueue</bpmn:incoming>
+      <bpmn:outgoing>Flow_Unstarted</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_NotStarted" name="Попытка запуска завершена">
+      <bpmn:incoming>Flow_Unstarted</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:dataStoreReference id="Ref_QuotaRead" name="Квотница" dataStoreRef="Store_Quota_Usage" />
+    <bpmn:dataStoreReference id="Ref_RightsRead" name="Реестр прав доступа" dataStoreRef="Store_Rights_Usage" />
+    <bpmn:dataStoreReference id="Ref_QuotaSettle" name="Квотница" dataStoreRef="Store_Quota_Usage" />
+    <bpmn:boundaryEvent id="Event_QueueCancel" name="Сотрудник отменил ожидание" attachedToRef="Activity_Schedule">
+      <bpmn:documentation>Закрыть запись в очереди и снять временную блокировку, если она появилась до подтверждения выделения. Проверки исполнения плана вытеснения учитывают отмену ожидающего запроса.</bpmn:documentation>
+      <bpmn:outgoing>Flow_CancelQueue</bpmn:outgoing>
+      <bpmn:conditionalEventDefinition id="Event_QueueCancel_Definition">
+        <bpmn:condition xsi:type="bpmn:tFormalExpression">${queueCancelled == true}</bpmn:condition>
+      </bpmn:conditionalEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sequenceFlow id="Flow_Submit" sourceRef="Start_Usage" targetRef="Gateway_SubmissionMerge" />
+    <bpmn:sequenceFlow id="Flow_ToCheck" sourceRef="Task_SubmitLaunch" targetRef="Gateway_LaunchMerge" />
+    <bpmn:sequenceFlow id="Flow_Reselect" name="Условия запуска изменились" sourceRef="Gateway_AssignmentReady" targetRef="Gateway_LaunchMerge" />
+    <bpmn:sequenceFlow id="Flow_SubmitAfterMerge" sourceRef="Gateway_SubmissionMerge" targetRef="Task_SubmitLaunch" />
+    <bpmn:sequenceFlow id="Flow_AccessRequired" sourceRef="Gateway_QuotaConfirmed" targetRef="Call_RequestAccess_ToBe" name="Нет доступа к GPU-среде">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${launchQuotaOutcome == 'accessRequired'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_AccessResult" sourceRef="Call_RequestAccess_ToBe" targetRef="Gateway_AccessApproved_ToBe" />
+    <bpmn:sequenceFlow id="Flow_AccessGrantedRepeat" sourceRef="Gateway_AccessApproved_ToBe" targetRef="Gateway_SubmissionMerge" name="Да, повторить запуск">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${accessGranted == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_AccessDenied" sourceRef="Gateway_AccessApproved_ToBe" targetRef="End_AccessDeclined_ToBe" name="Нет" />
+    <bpmn:sequenceFlow id="Flow_Check" sourceRef="Gateway_LaunchMerge" targetRef="Activity_SelectQuota" />
+    <bpmn:sequenceFlow id="Flow_Selection" sourceRef="Activity_SelectQuota" targetRef="Gateway_QuotaConfirmed" />
+    <bpmn:sequenceFlow id="Flow_QuotaOkay" name="Квота подтверждена" sourceRef="Gateway_QuotaConfirmed" targetRef="Activity_Schedule">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${launchQuotaOutcome == 'quotaConfirmed'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_QuotaDeclined" name="Квота недоступна" sourceRef="Gateway_QuotaConfirmed" targetRef="Task_RejectLaunch" />
+    <bpmn:sequenceFlow id="Flow_Allocation" sourceRef="Activity_Schedule" targetRef="Gateway_AssignmentReady" />
+    <bpmn:sequenceFlow id="Flow_StartSession" name="Да" sourceRef="Gateway_AssignmentReady" targetRef="Activity_Runtime">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${assignmentReady == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_StopRuntime" sourceRef="Activity_Runtime" targetRef="Task_StopAndFree" />
+    <bpmn:sequenceFlow id="Flow_Settle" sourceRef="Task_StopAndFree" targetRef="Task_Settle" />
+    <bpmn:sequenceFlow id="Flow_EndUsage" sourceRef="Task_Settle" targetRef="End_Freed" />
+    <bpmn:sequenceFlow id="Flow_CancelQueue" sourceRef="Event_QueueCancel" targetRef="Task_RejectLaunch" />
+    <bpmn:sequenceFlow id="Flow_Unstarted" sourceRef="Task_RejectLaunch" targetRef="End_NotStarted" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_Usage_ToBe" name="Использование GPU-ресурсов · TO BE">
+    <bpmndi:BPMNPlane id="Diagram_Usage_ToBe_Plane" bpmnElement="Collaboration_Usage_ToBe">
+      <bpmndi:BPMNShape id="Participant_Usage_di" bpmnElement="Participant_Usage" isHorizontal="true">
+        <dc:Bounds x="152" y="166" width="2234" height="528" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_System_di" bpmnElement="Lane_System" isHorizontal="true">
+        <dc:Bounds x="182" y="319" width="2204" height="375" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Employee_di" bpmnElement="Lane_Employee" isHorizontal="true">
+        <dc:Bounds x="182" y="166" width="2204" height="153" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_Usage_di" bpmnElement="Start_Usage">
+        <dc:Bounds x="222" y="225" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="181" y="269" width="120" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_SubmitLaunch_di" bpmnElement="Task_SubmitLaunch">
+        <dc:Bounds x="345" y="205" width="180" height="76" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_LaunchMerge_di" bpmnElement="Gateway_LaunchMerge" isMarkerVisible="true">
+        <dc:Bounds x="571" y="390" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_QuotaConfirmed_di" bpmnElement="Gateway_QuotaConfirmed" isMarkerVisible="true">
+        <dc:Bounds x="895" y="390" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="858" y="456" width="124" height="38" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_AssignmentReady_di" bpmnElement="Gateway_AssignmentReady" isMarkerVisible="true">
+        <dc:Bounds x="1290" y="390" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1263" y="448" width="103" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_StopAndFree_di" bpmnElement="Task_StopAndFree">
+        <dc:Bounds x="1696" y="377" width="181" height="76" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Settle_di" bpmnElement="Task_Settle">
+        <dc:Bounds x="1939" y="377" width="212" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Freed_di" bpmnElement="End_Freed">
+        <dc:Bounds x="2240" y="397" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2197" y="441" width="123" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_RejectLaunch_di" bpmnElement="Task_RejectLaunch">
+        <dc:Bounds x="1024" y="522" width="181" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_NotStarted_di" bpmnElement="End_NotStarted">
+        <dc:Bounds x="1271" y="542" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1231" y="587" width="116" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_QuotaRead_di" bpmnElement="Ref_QuotaRead">
+        <dc:Bounds x="680" y="548" width="50" height="39" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="661" y="594" width="88" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_RightsRead_di" bpmnElement="Ref_RightsRead">
+        <dc:Bounds x="804" y="548" width="50" height="39" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="767" y="594" width="124" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_QuotaSettle_di" bpmnElement="Ref_QuotaSettle">
+        <dc:Bounds x="2020" y="548" width="50" height="39" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2001" y="594" width="88" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_SelectQuota_di" bpmnElement="Activity_SelectQuota" isExpanded="false">
+        <dc:Bounds x="652" y="377" width="208" height="76" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_Schedule_di" bpmnElement="Activity_Schedule" isExpanded="false">
+        <dc:Bounds x="1024" y="377" width="222" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_Runtime_di" bpmnElement="Activity_Runtime" isExpanded="false">
+        <dc:Bounds x="1410" y="377" width="225" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_QueueCancel_di" bpmnElement="Event_QueueCancel">
+        <dc:Bounds x="1098" y="435" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1027" y="481" width="133" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_SubmissionMerge_di" bpmnElement="Gateway_SubmissionMerge" isMarkerVisible="true">
+        <dc:Bounds x="281" y="221" width="44" height="44" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Call_RequestAccess_ToBe_di" bpmnElement="Call_RequestAccess_ToBe">
+        <dc:Bounds x="1005" y="205" width="215" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_AccessApproved_ToBe_di" bpmnElement="Gateway_AccessApproved_ToBe" isMarkerVisible="true">
+        <dc:Bounds x="1280" y="218" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1247" y="276" width="116" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_AccessDeclined_ToBe_di" bpmnElement="End_AccessDeclined_ToBe">
+        <dc:Bounds x="1430" y="225" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1386" y="274" width="126" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_Submit_di" bpmnElement="Flow_Submit">
+        <di:waypoint x="258" y="243" />
+        <di:waypoint x="281" y="243" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToCheck_di" bpmnElement="Flow_ToCheck">
+        <di:waypoint x="525" y="243" />
+        <di:waypoint x="544" y="243" />
+        <di:waypoint x="544" y="415" />
+        <di:waypoint x="571" y="415" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Reselect_di" bpmnElement="Flow_Reselect">
+        <di:waypoint x="1315" y="390" />
+        <di:waypoint x="1315" y="316" />
+        <di:waypoint x="596" y="316" />
+        <di:waypoint x="596" y="390" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1020" y="292" width="175" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Check_di" bpmnElement="Flow_Check">
+        <di:waypoint x="621" y="415" />
+        <di:waypoint x="652" y="415" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Selection_di" bpmnElement="Flow_Selection">
+        <di:waypoint x="860" y="415" />
+        <di:waypoint x="895" y="415" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_QuotaOkay_di" bpmnElement="Flow_QuotaOkay">
+        <di:waypoint x="945" y="415" />
+        <di:waypoint x="1024" y="415" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="933" y="428" width="115" height="25" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_QuotaDeclined_di" bpmnElement="Flow_QuotaDeclined">
+        <di:waypoint x="920" y="440" />
+        <di:waypoint x="920" y="560" />
+        <di:waypoint x="1024" y="560" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="929" y="534" width="104" height="21" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Allocation_di" bpmnElement="Flow_Allocation">
+        <di:waypoint x="1246" y="415" />
+        <di:waypoint x="1290" y="415" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_StartSession_di" bpmnElement="Flow_StartSession">
+        <di:waypoint x="1340" y="415" />
+        <di:waypoint x="1410" y="415" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1358" y="391" width="30" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_StopRuntime_di" bpmnElement="Flow_StopRuntime">
+        <di:waypoint x="1635" y="415" />
+        <di:waypoint x="1696" y="415" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Settle_di" bpmnElement="Flow_Settle">
+        <di:waypoint x="1877" y="415" />
+        <di:waypoint x="1939" y="415" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_EndUsage_di" bpmnElement="Flow_EndUsage">
+        <di:waypoint x="2151" y="415" />
+        <di:waypoint x="2240" y="415" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CancelQueue_di" bpmnElement="Flow_CancelQueue">
+        <di:waypoint x="1142" y="453" />
+        <di:waypoint x="1217" y="453" />
+        <di:waypoint x="1217" y="511" />
+        <di:waypoint x="1170" y="511" />
+        <di:waypoint x="1170" y="522" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Unstarted_di" bpmnElement="Flow_Unstarted">
+        <di:waypoint x="1205" y="560" />
+        <di:waypoint x="1271" y="560" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Participant_Colab_di" bpmnElement="Participant_Colab" isHorizontal="true">
+        <dc:Bounds x="652" y="52" width="1378" height="63" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Participant_Cluster_di" bpmnElement="Participant_Cluster" isHorizontal="true">
+        <dc:Bounds x="990" y="757" width="1240" height="63" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Data_QuotaSelection_di" bpmnElement="Data_QuotaSelection">
+        <di:waypoint x="705" y="548" />
+        <di:waypoint x="705" y="453" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Data_RightsSelection_di" bpmnElement="Data_RightsSelection">
+        <di:waypoint x="829" y="548" />
+        <di:waypoint x="829" y="453" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_Capacity_di" bpmnElement="Msg_Capacity">
+        <di:waypoint x="1018" y="757" />
+        <di:waypoint x="1018" y="473" />
+        <di:waypoint x="1046" y="473" />
+        <di:waypoint x="1046" y="453" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="836" y="715" width="176" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_Scheduling_di" bpmnElement="Msg_Scheduling">
+        <di:waypoint x="1234" y="453" />
+        <di:waypoint x="1234" y="757" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1052" y="715" width="173" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_ColabStatus_di" bpmnElement="Msg_ColabStatus">
+        <di:waypoint x="1562" y="115" />
+        <di:waypoint x="1562" y="377" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1573" y="127" width="190" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_ColabOpen_di" bpmnElement="Msg_ColabOpen">
+        <di:waypoint x="1474" y="377" />
+        <di:waypoint x="1474" y="115" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1290" y="127" width="174" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_Released_di" bpmnElement="Msg_Released">
+        <di:waypoint x="1822" y="757" />
+        <di:waypoint x="1822" y="453" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1831" y="717" width="170" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_CloseColab_di" bpmnElement="Msg_CloseColab">
+        <di:waypoint x="1768" y="377" />
+        <di:waypoint x="1768" y="115" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1775" y="127" width="143" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_Release_di" bpmnElement="Msg_Release">
+        <di:waypoint x="1741" y="453" />
+        <di:waypoint x="1741" y="757" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1577" y="717" width="155" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Data_Settlement_di" bpmnElement="Data_Settlement">
+        <di:waypoint x="2045" y="453" />
+        <di:waypoint x="2045" y="548" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_SubmitAfterMerge_di" bpmnElement="Flow_SubmitAfterMerge">
+        <di:waypoint x="325" y="243" />
+        <di:waypoint x="345" y="243" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_AccessRequired_di" bpmnElement="Flow_AccessRequired">
+        <di:waypoint x="920" y="390" />
+        <di:waypoint x="920" y="243" />
+        <di:waypoint x="1005" y="243" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="872" y="207" width="129" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_AccessResult_di" bpmnElement="Flow_AccessResult">
+        <di:waypoint x="1220" y="243" />
+        <di:waypoint x="1280" y="243" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_AccessGrantedRepeat_di" bpmnElement="Flow_AccessGrantedRepeat">
+        <di:waypoint x="1305" y="218" />
+        <di:waypoint x="1305" y="182" />
+        <di:waypoint x="303" y="182" />
+        <di:waypoint x="303" y="221" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="546" y="185" width="147" height="22" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_AccessDenied_di" bpmnElement="Flow_AccessDenied">
+        <di:waypoint x="1330" y="243" />
+        <di:waypoint x="1430" y="243" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1360" y="219" width="29" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_RequestRuntimeAccess_di" bpmnElement="Msg_RequestRuntimeAccess">
+        <di:waypoint x="682" y="377" />
+        <di:waypoint x="682" y="115" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="559" y="120" width="115" height="33" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_RuntimeAccessStatus_di" bpmnElement="Msg_RuntimeAccessStatus">
+        <di:waypoint x="814" y="115" />
+        <di:waypoint x="814" y="377" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="821" y="120" width="149" height="31" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+  <bpmndi:BPMNDiagram id="Diagram_Choice" name="Проверить заявку и подтвердить квоту">
+    <bpmndi:BPMNPlane id="Diagram_Choice_Plane" bpmnElement="Activity_SelectQuota">
+      <bpmndi:BPMNShape id="Choice_Start_di" bpmnElement="Choice_Start">
+        <dc:Bounds x="74" y="297" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="39" y="342" width="106" height="22" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Choice_Retry_di" bpmnElement="Choice_Retry" isMarkerVisible="true">
+        <dc:Bounds x="135" y="290" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Choice_Check_di" bpmnElement="Choice_Check">
+        <dc:Bounds x="225" y="277" width="191" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Choice_Route_di" bpmnElement="Choice_Route" isMarkerVisible="true">
+        <dc:Bounds x="460" y="290" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="426" y="360" width="118" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Choice_Ask_di" bpmnElement="Choice_Ask">
+        <dc:Bounds x="607" y="444" width="188" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Choice_Accepted_di" bpmnElement="Choice_Accepted" isMarkerVisible="true">
+        <dc:Bounds x="843" y="457" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="806" y="526" width="124" height="26" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Choice_Original_di" bpmnElement="Choice_Original" isMarkerVisible="true">
+        <dc:Bounds x="1027" y="457" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="988" y="524" width="128" height="31" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Choice_Ready_di" bpmnElement="Choice_Ready">
+        <dc:Bounds x="1246" y="297" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1200" y="348" width="128" height="25" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Choice_Stopped_di" bpmnElement="Choice_Stopped">
+        <dc:Bounds x="1246" y="464" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1197" y="510" width="134" height="26" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Choice_NeedAccess_di" bpmnElement="Choice_NeedAccess">
+        <dc:Bounds x="684" y="152" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="623" y="198" width="157" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Choice_Enter_di" bpmnElement="Choice_Enter">
+        <di:waypoint x="110" y="315" />
+        <di:waypoint x="135" y="315" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Choice_Evaluate_di" bpmnElement="Choice_Evaluate">
+        <di:waypoint x="185" y="315" />
+        <di:waypoint x="225" y="315" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Choice_CheckDone_di" bpmnElement="Choice_CheckDone">
+        <di:waypoint x="416" y="315" />
+        <di:waypoint x="460" y="315" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Choice_Approved_di" bpmnElement="Choice_Approved">
+        <di:waypoint x="510" y="315" />
+        <di:waypoint x="1246" y="315" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="697" y="288" width="137" height="23" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Choice_Offer_di" bpmnElement="Choice_Offer">
+        <di:waypoint x="485" y="340" />
+        <di:waypoint x="485" y="482" />
+        <di:waypoint x="607" y="482" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="463" y="446" width="153" height="23" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Choice_RequireAccess_di" bpmnElement="Choice_RequireAccess">
+        <di:waypoint x="485" y="290" />
+        <di:waypoint x="485" y="170" />
+        <di:waypoint x="684" y="170" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="525" y="142" width="154" height="23" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Choice_Denied_di" bpmnElement="Choice_Denied">
+        <di:waypoint x="505" y="320" />
+        <di:waypoint x="543" y="320" />
+        <di:waypoint x="543" y="385" />
+        <di:waypoint x="1264" y="385" />
+        <di:waypoint x="1264" y="464" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="671" y="361" width="126" height="22" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Choice_Answer_di" bpmnElement="Choice_Answer">
+        <di:waypoint x="795" y="482" />
+        <di:waypoint x="843" y="482" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Choice_AltYes_di" bpmnElement="Choice_AltYes">
+        <di:waypoint x="868" y="507" />
+        <di:waypoint x="868" y="578" />
+        <di:waypoint x="160" y="578" />
+        <di:waypoint x="160" y="340" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="569" y="551" width="218" height="24" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Choice_AltNo_di" bpmnElement="Choice_AltNo">
+        <di:waypoint x="893" y="482" />
+        <di:waypoint x="1027" y="482" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="939" y="457" width="34" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Choice_OriginalYes_di" bpmnElement="Choice_OriginalYes">
+        <di:waypoint x="1052" y="457" />
+        <di:waypoint x="1052" y="413" />
+        <di:waypoint x="1308" y="413" />
+        <di:waypoint x="1308" y="315" />
+        <di:waypoint x="1282" y="315" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1055" y="418" width="153" height="24" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Choice_OriginalNo_di" bpmnElement="Choice_OriginalNo">
+        <di:waypoint x="1077" y="482" />
+        <di:waypoint x="1246" y="482" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1133" y="458" width="34" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+  <bpmndi:BPMNDiagram id="Diagram_Queue" name="Дождаться и выделить GPU">
+    <bpmndi:BPMNPlane id="Diagram_Queue_Plane" bpmnElement="Activity_Schedule">
+      <bpmndi:BPMNShape id="Queue_Start_di" bpmnElement="Queue_Start">
+        <dc:Bounds x="73" y="187" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="27" y="230" width="127" height="24" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Queue_Recheck_di" bpmnElement="Queue_Recheck" isMarkerVisible="true">
+        <dc:Bounds x="153" y="180" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Queue_Scan_di" bpmnElement="Queue_Scan">
+        <dc:Bounds x="245" y="167" width="187" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Queue_Valid_di" bpmnElement="Queue_Valid" isMarkerVisible="true">
+        <dc:Bounds x="476" y="180" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="440" y="132" width="122" height="26" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Queue_Free_di" bpmnElement="Queue_Free" isMarkerVisible="true">
+        <dc:Bounds x="654" y="180" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="612" y="131" width="134" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Queue_Commit_di" bpmnElement="Queue_Commit">
+        <dc:Bounds x="785" y="167" width="192" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Queue_Committed_di" bpmnElement="Queue_Committed" isMarkerVisible="true">
+        <dc:Bounds x="1023" y="180" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="979" y="131" width="139" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Queue_Assigned_di" bpmnElement="Queue_Assigned">
+        <dc:Bounds x="1210" y="187" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1176" y="230" width="105" height="22" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Queue_Invalid_di" bpmnElement="Queue_Invalid">
+        <dc:Bounds x="692" y="61" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="650" y="103" width="120" height="25" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Queue_Plan_di" bpmnElement="Queue_Plan">
+        <dc:Bounds x="785" y="346" width="199" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Queue_Feasible_di" bpmnElement="Queue_Feasible" isMarkerVisible="true">
+        <dc:Bounds x="1027" y="359" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="975" y="316" width="157" height="32" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Queue_Warn_di" bpmnElement="Queue_Warn">
+        <dc:Bounds x="1147" y="346" width="193" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Queue_Grace_di" bpmnElement="Queue_Grace">
+        <dc:Bounds x="1386" y="366" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1336" y="412" width="138" height="29" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Queue_Execute_di" bpmnElement="Queue_Execute">
+        <dc:Bounds x="1473" y="346" width="190" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Queue_CapacityReady_di" bpmnElement="Queue_CapacityReady" isMarkerVisible="true">
+        <dc:Bounds x="1722" y="359" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1664" y="314" width="165" height="31" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Queue_WaitMerge_di" bpmnElement="Queue_WaitMerge" isMarkerVisible="true">
+        <dc:Bounds x="1095" y="576" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Queue_Place_di" bpmnElement="Queue_Place">
+        <dc:Bounds x="1207" y="563" width="190" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Queue_Wakeup_di" bpmnElement="Queue_Wakeup">
+        <dc:Bounds x="1500" y="583" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1449" y="629" width="138" height="33" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Note_Priority_di" bpmnElement="Note_Priority">
+        <dc:Bounds x="256" y="494" width="381" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Queue_In_di" bpmnElement="Queue_In">
+        <di:waypoint x="109" y="205" />
+        <di:waypoint x="153" y="205" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Queue_ScanNow_di" bpmnElement="Queue_ScanNow">
+        <di:waypoint x="203" y="205" />
+        <di:waypoint x="245" y="205" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Queue_Scanned_di" bpmnElement="Queue_Scanned">
+        <di:waypoint x="432" y="205" />
+        <di:waypoint x="476" y="205" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Queue_StillValid_di" bpmnElement="Queue_StillValid">
+        <di:waypoint x="526" y="205" />
+        <di:waypoint x="654" y="205" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="568" y="181" width="35" height="19" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Queue_RecheckQuota_di" bpmnElement="Queue_RecheckQuota">
+        <di:waypoint x="501" y="180" />
+        <di:waypoint x="501" y="79" />
+        <di:waypoint x="692" y="79" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="548" y="55" width="36" height="19" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Queue_HasFree_di" bpmnElement="Queue_HasFree">
+        <di:waypoint x="704" y="205" />
+        <di:waypoint x="785" y="205" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="723" y="181" width="35" height="19" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Queue_NoFree_di" bpmnElement="Queue_NoFree">
+        <di:waypoint x="679" y="230" />
+        <di:waypoint x="679" y="384" />
+        <di:waypoint x="785" y="384" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="705" y="357" width="38" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Queue_Allocated_di" bpmnElement="Queue_Allocated">
+        <di:waypoint x="977" y="205" />
+        <di:waypoint x="1023" y="205" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Queue_Done_di" bpmnElement="Queue_Done">
+        <di:waypoint x="1073" y="205" />
+        <di:waypoint x="1210" y="205" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1130" y="182" width="34" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Queue_CommitRetry_di" bpmnElement="Queue_CommitRetry">
+        <di:waypoint x="1048" y="230" />
+        <di:waypoint x="1048" y="266" />
+        <di:waypoint x="212" y="266" />
+        <di:waypoint x="212" y="249" />
+        <di:waypoint x="178" y="249" />
+        <di:waypoint x="178" y="230" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="780" y="240" width="143" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Queue_PlanDone_di" bpmnElement="Queue_PlanDone">
+        <di:waypoint x="984" y="384" />
+        <di:waypoint x="1027" y="384" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Queue_HasPlan_di" bpmnElement="Queue_HasPlan">
+        <di:waypoint x="1077" y="384" />
+        <di:waypoint x="1147" y="384" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1094" y="359" width="35" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Queue_NoPlan_di" bpmnElement="Queue_NoPlan">
+        <di:waypoint x="1052" y="409" />
+        <di:waypoint x="1052" y="601" />
+        <di:waypoint x="1095" y="601" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1060" y="495" width="35" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Queue_Warned_di" bpmnElement="Queue_Warned">
+        <di:waypoint x="1340" y="384" />
+        <di:waypoint x="1386" y="384" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Queue_GracePassed_di" bpmnElement="Queue_GracePassed">
+        <di:waypoint x="1422" y="384" />
+        <di:waypoint x="1473" y="384" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Queue_Executed_di" bpmnElement="Queue_Executed">
+        <di:waypoint x="1663" y="384" />
+        <di:waypoint x="1722" y="384" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Queue_RecheckCapacity_di" bpmnElement="Queue_RecheckCapacity">
+        <di:waypoint x="1747" y="359" />
+        <di:waypoint x="1747" y="38" />
+        <di:waypoint x="178" y="38" />
+        <di:waypoint x="178" y="180" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1410" y="14" width="208" height="22" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Queue_PlanFailed_di" bpmnElement="Queue_PlanFailed">
+        <di:waypoint x="1747" y="409" />
+        <di:waypoint x="1747" y="524" />
+        <di:waypoint x="1120" y="524" />
+        <di:waypoint x="1120" y="576" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1701" y="495" width="38" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Queue_Wait_di" bpmnElement="Queue_Wait">
+        <di:waypoint x="1145" y="601" />
+        <di:waypoint x="1207" y="601" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Queue_Parked_di" bpmnElement="Queue_Parked">
+        <di:waypoint x="1397" y="601" />
+        <di:waypoint x="1500" y="601" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Queue_Revived_di" bpmnElement="Queue_Revived">
+        <di:waypoint x="1536" y="601" />
+        <di:waypoint x="1592" y="601" />
+        <di:waypoint x="1592" y="689" />
+        <di:waypoint x="55" y="689" />
+        <di:waypoint x="55" y="279" />
+        <di:waypoint x="152" y="279" />
+        <di:waypoint x="152" y="231" />
+        <di:waypoint x="165.5" y="217.5" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Note_Priority_Association_di" bpmnElement="Note_Priority_Association">
+        <di:waypoint x="325" y="243" />
+        <di:waypoint x="325" y="494" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+  <bpmndi:BPMNDiagram id="Diagram_Runtime" name="Управлять работой GPU-среды">
+    <bpmndi:BPMNPlane id="Diagram_Runtime_Plane" bpmnElement="Activity_Runtime">
+      <bpmndi:BPMNShape id="Run_Start_di" bpmnElement="Run_Start">
+        <dc:Bounds x="76" y="282" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="35" y="327" width="119" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Run_Open_di" bpmnElement="Run_Open">
+        <dc:Bounds x="150" y="262" width="174" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Run_Started_di" bpmnElement="Run_Started" isMarkerVisible="true">
+        <dc:Bounds x="361" y="275" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="330" y="225" width="115" height="25" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Run_Listen_di" bpmnElement="Run_Listen" isMarkerVisible="true">
+        <dc:Bounds x="501" y="275" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Run_Change_di" bpmnElement="Run_Change">
+        <dc:Bounds x="600" y="282" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="558" y="328" width="126" height="38" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Run_Dispatch_di" bpmnElement="Run_Dispatch" isMarkerVisible="true">
+        <dc:Bounds x="696" y="275" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="662" y="226" width="120" height="37" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Run_Resize_di" bpmnElement="Run_Resize">
+        <dc:Bounds x="822" y="102" width="185" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Run_ApplyDecision_di" bpmnElement="Run_ApplyDecision">
+        <dc:Bounds x="822" y="262" width="185" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Run_WarnBudget_di" bpmnElement="Run_WarnBudget">
+        <dc:Bounds x="822" y="435" width="185" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Run_TryExtension_di" bpmnElement="Run_TryExtension">
+        <dc:Bounds x="1066" y="435" width="197" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Run_Review_di" bpmnElement="Run_Review" isMarkerVisible="true">
+        <dc:Bounds x="1303" y="448" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1267" y="401" width="130" height="26" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Run_Ticket_di" bpmnElement="Run_Ticket">
+        <dc:Bounds x="1429" y="435" width="202" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Run_Resume_di" bpmnElement="Run_Resume" isMarkerVisible="true">
+        <dc:Bounds x="1588" y="93" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Run_EndPolicy_di" bpmnElement="Run_EndPolicy">
+        <dc:Bounds x="822" y="651" width="200" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Run_GraceAllowed_di" bpmnElement="Run_GraceAllowed" isMarkerVisible="true">
+        <dc:Bounds x="1068" y="664" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1024" y="619" width="139" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Run_Save_di" bpmnElement="Run_Save">
+        <dc:Bounds x="1185" y="651" width="179" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Run_CloseMerge_di" bpmnElement="Run_CloseMerge" isMarkerVisible="true">
+        <dc:Bounds x="1445" y="664" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Run_Completed_di" bpmnElement="Run_Completed">
+        <dc:Bounds x="1569" y="671" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1534" y="713" width="105" height="21" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Run_OpenFailed_di" bpmnElement="Run_OpenFailed">
+        <dc:Bounds x="443" y="457" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="394" y="501" width="133" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Run_SaveDeadline_di" bpmnElement="Run_SaveDeadline">
+        <dc:Bounds x="1254" y="709" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1177" y="753" width="149" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Run_Enter_di" bpmnElement="Run_Enter">
+        <di:waypoint x="112" y="300" />
+        <di:waypoint x="150" y="300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Run_StartedCheck_di" bpmnElement="Run_StartedCheck">
+        <di:waypoint x="324" y="300" />
+        <di:waypoint x="361" y="300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Run_StartedYes_di" bpmnElement="Run_StartedYes">
+        <di:waypoint x="411" y="300" />
+        <di:waypoint x="501" y="300" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="443" y="275" width="34" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Run_StartFailed_di" bpmnElement="Run_StartFailed">
+        <di:waypoint x="386" y="325" />
+        <di:waypoint x="386" y="475" />
+        <di:waypoint x="443" y="475" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="395" y="447" width="33" height="21" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Run_Wait_di" bpmnElement="Run_Wait">
+        <di:waypoint x="551" y="300" />
+        <di:waypoint x="600" y="300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Run_EventArrived_di" bpmnElement="Run_EventArrived">
+        <di:waypoint x="636" y="300" />
+        <di:waypoint x="696" y="300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Run_Resized_di" bpmnElement="Run_Resized">
+        <di:waypoint x="721" y="275" />
+        <di:waypoint x="721" y="140" />
+        <di:waypoint x="822" y="140" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="727" y="114" width="129" height="19" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Run_ExtensionResolution_di" bpmnElement="Run_ExtensionResolution">
+        <di:waypoint x="746" y="300" />
+        <di:waypoint x="822" y="300" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="753" y="277" width="77" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Run_BudgetLow_di" bpmnElement="Run_BudgetLow">
+        <di:waypoint x="721" y="325" />
+        <di:waypoint x="721" y="473" />
+        <di:waypoint x="822" y="473" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="718" y="447" width="115" height="21" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Run_EndRequested_di" bpmnElement="Run_EndRequested">
+        <di:waypoint x="735" y="311" />
+        <di:waypoint x="781" y="311" />
+        <di:waypoint x="781" y="689" />
+        <di:waypoint x="822" y="689" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="568" y="660" width="212" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Run_Warned_di" bpmnElement="Run_Warned">
+        <di:waypoint x="1007" y="473" />
+        <di:waypoint x="1066" y="473" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Run_ExtensionChecked_di" bpmnElement="Run_ExtensionChecked">
+        <di:waypoint x="1263" y="473" />
+        <di:waypoint x="1303" y="473" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Run_AskReview_di" bpmnElement="Run_AskReview">
+        <di:waypoint x="1353" y="473" />
+        <di:waypoint x="1429" y="473" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1370" y="448" width="30" height="19" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Run_NoReview_di" bpmnElement="Run_NoReview">
+        <di:waypoint x="1328" y="448" />
+        <di:waypoint x="1328" y="192" />
+        <di:waypoint x="1613" y="192" />
+        <di:waypoint x="1613" y="143" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1337" y="421" width="33" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Run_AfterReduce_di" bpmnElement="Run_AfterReduce">
+        <di:waypoint x="1007" y="140" />
+        <di:waypoint x="1065" y="140" />
+        <di:waypoint x="1065" y="118" />
+        <di:waypoint x="1588" y="118" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Run_AfterDecision_di" bpmnElement="Run_AfterDecision">
+        <di:waypoint x="1007" y="300" />
+        <di:waypoint x="1534" y="300" />
+        <di:waypoint x="1534" y="161" />
+        <di:waypoint x="1595" y="161" />
+        <di:waypoint x="1595" y="136" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Run_AfterTicket_di" bpmnElement="Run_AfterTicket">
+        <di:waypoint x="1631" y="473" />
+        <di:waypoint x="1695" y="473" />
+        <di:waypoint x="1695" y="118" />
+        <di:waypoint x="1638" y="118" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Run_Continue_di" bpmnElement="Run_Continue">
+        <di:waypoint x="1613" y="93" />
+        <di:waypoint x="1613" y="55" />
+        <di:waypoint x="526" y="55" />
+        <di:waypoint x="526" y="275" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1034" y="27" width="173" height="21" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Run_GraceChecked_di" bpmnElement="Run_GraceChecked">
+        <di:waypoint x="1022" y="689" />
+        <di:waypoint x="1068" y="689" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Run_WithGrace_di" bpmnElement="Run_WithGrace">
+        <di:waypoint x="1118" y="689" />
+        <di:waypoint x="1185" y="689" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1137" y="665" width="32" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Run_NoGrace_di" bpmnElement="Run_NoGrace">
+        <di:waypoint x="1093" y="714" />
+        <di:waypoint x="1093" y="826" />
+        <di:waypoint x="1470" y="826" />
+        <di:waypoint x="1470" y="714" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1101" y="793" width="36" height="19" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Run_Saved_di" bpmnElement="Run_Saved">
+        <di:waypoint x="1364" y="689" />
+        <di:waypoint x="1445" y="689" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Run_Timeout_di" bpmnElement="Run_Timeout">
+        <di:waypoint x="1290" y="727" />
+        <di:waypoint x="1412" y="727" />
+        <di:waypoint x="1412" y="647" />
+        <di:waypoint x="1470" y="647" />
+        <di:waypoint x="1470" y="664" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Run_Done_di" bpmnElement="Run_Done">
+        <di:waypoint x="1495" y="689" />
+        <di:waypoint x="1569" y="689" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

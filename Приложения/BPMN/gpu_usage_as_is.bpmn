@@ -1,0 +1,523 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_GPU_Usage" targetNamespace="urn:team-course:bpmn:gpu-access" exporter="Camunda Modeler" exporterVersion="5.54.0">
+  <bpmn:collaboration id="Collaboration_GPU_Usage">
+    <bpmn:participant id="Participant_GPU_Usage" name="Использование GPU-ресурсов · AS IS" processRef="Process_GPU_Usage" />
+    <bpmn:participant id="Participant_Cluster" name="GPU-кластер" />
+    <bpmn:messageFlow id="Msg_Allocate" name="Запрос выделения GPU" sourceRef="Task_TryAllocate" targetRef="Participant_Cluster" />
+    <bpmn:messageFlow id="Msg_AllocateResult" name="Выделенные GPU или отказ" sourceRef="Participant_Cluster" targetRef="Task_TryAllocate" />
+    <bpmn:messageFlow id="Msg_Release" name="Запрос освобождения GPU" sourceRef="Task_ReleaseGPU" targetRef="Participant_Cluster" />
+    <bpmn:messageFlow id="Msg_RightsResult" name="Статус доступа и лимит" sourceRef="Participant_Cluster" targetRef="Task_CheckAccess" />
+    <bpmn:messageFlow id="Msg_RightsRequest" name="Запрос прав и лимита" sourceRef="Task_CheckAccess" targetRef="Participant_Cluster" />
+    <bpmn:textAnnotation id="Note_Limit">
+      <bpmn:text>Сумма GPU по всем активным ноутбукам после запуска должна укладываться в лимит (обычно 5 GPU). Источник данных о занятых GPU уточняется.</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Association_Note_Limit" associationDirection="None" sourceRef="Task_CheckLimit" targetRef="Note_Limit" />
+    <bpmn:textAnnotation id="Note_Immediate">
+      <bpmn:text>Colab сразу возвращает отказ. Новую попытку запускает сотрудник.</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Association_Note_Immediate" associationDirection="None" sourceRef="Task_DecideRetry" targetRef="Note_Immediate" />
+    <bpmn:textAnnotation id="Note_NoPreemption">
+      <bpmn:text>Запущенные среды сохраняют выделенные GPU до освобождения.</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Association_Note_NoPreemption" associationDirection="None" sourceRef="Task_StartRuntime" targetRef="Note_NoPreemption" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_GPU_Usage" name="Использование GPU-ресурсов · AS IS" isExecutable="false">
+    <bpmn:documentation>Один экземпляр описывает попытку запуска и, при успехе, жизненный цикл GPU-среды одного ноутбука. При превышении установленного лимита или нехватке свободных GPU Colab сразу возвращает отказ. Новый запуск инициирует сотрудник. Действующие среды сохраняют выделенные GPU до освобождения. Приоритеты при конкурирующих запусках не подтверждены. Точная формулировка сообщения о нехватке GPU требует сверки с интерфейсом. Внешние пулы обозначают логические точки взаимодействия. Хранилище прав известно по модели предоставления доступа. Способ получения прав и лимита в Colab, компонент управления GPU-кластером и источник данных об активных ноутбуках требуют сверки с фактической архитектурой.</bpmn:documentation>
+    <bpmn:laneSet id="LaneSet_GPU_Usage">
+      <bpmn:lane id="Lane_Colab" name="Корпоративный Colab">
+        <bpmn:flowNodeRef>Task_CheckAccess</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_AccessActive</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_CheckLimit</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_LimitExceeded</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_NotifyLimit</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_TryAllocate</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_Allocated</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_NotifyCapacity</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_StartRuntime</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ReleaseGPU</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_GPUReleased</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Employee" name="Сотрудник">
+        <bpmn:flowNodeRef>Start_NeedGPU</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_BeginAttempt</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_RequestStart</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Call_RequestAccess</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_AccessGranted</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_AccessDenied</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_MergeRetries</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_MergeRefusals</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_DecideRetry</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_Retry</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Stopped</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_UseRuntime</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_StopRuntime</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_NeedGPU" name="Понадобился GPU">
+      <bpmn:outgoing>Flow_Need</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="Gateway_BeginAttempt" gatewayDirection="Converging">
+      <bpmn:incoming>Flow_Need</bpmn:incoming>
+      <bpmn:incoming>Flow_BackToStart</bpmn:incoming>
+      <bpmn:outgoing>Flow_RequestStart</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Task_RequestStart" name="Выбрать число GPU для ноутбука и запросить запуск">
+      <bpmn:documentation>Запрос относится к конкретному ноутбуку и содержит выбранное число GPU.</bpmn:documentation>
+      <bpmn:incoming>Flow_RequestStart</bpmn:incoming>
+      <bpmn:outgoing>Flow_CheckAccess</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="Task_CheckAccess" name="Получить права доступа и лимит GPU">
+      <bpmn:documentation>Запрашивается статус доступа и действующий персональный лимит. В модели предоставления доступа право и согласованный лимит записываются в БД прав доступа. Способ получения этих сведений в Colab при запуске подлежит подтверждению.</bpmn:documentation>
+      <bpmn:incoming>Flow_CheckAccess</bpmn:incoming>
+      <bpmn:outgoing>Flow_AccessChecked</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Gateway_AccessActive" name="Доступ действует?" gatewayDirection="Diverging" default="Flow_NoAccess">
+      <bpmn:incoming>Flow_AccessChecked</bpmn:incoming>
+      <bpmn:outgoing>Flow_NoAccess</bpmn:outgoing>
+      <bpmn:outgoing>Flow_AccessActive</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:callActivity id="Call_RequestAccess" name="Предоставление доступа к GPU-ресурсам" calledElement="Process_GPU_Access">
+      <bpmn:documentation>Отдельная модель gpu_access_as_is.bpmn. После успешного завершения сотрудник заново запрашивает запуск.</bpmn:documentation>
+      <bpmn:incoming>Flow_NoAccess</bpmn:incoming>
+      <bpmn:outgoing>Flow_AccessProcessed</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:exclusiveGateway id="Gateway_AccessGranted" name="Доступ предоставлен?" gatewayDirection="Diverging" default="Flow_AccessDenied">
+      <bpmn:incoming>Flow_AccessProcessed</bpmn:incoming>
+      <bpmn:outgoing>Flow_AccessDenied</bpmn:outgoing>
+      <bpmn:outgoing>Flow_AccessGranted</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="End_AccessDenied" name="Запуск невозможен без доступа">
+      <bpmn:incoming>Flow_AccessDenied</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="Gateway_MergeRetries" gatewayDirection="Converging">
+      <bpmn:incoming>Flow_AccessGranted</bpmn:incoming>
+      <bpmn:incoming>Flow_Retry</bpmn:incoming>
+      <bpmn:outgoing>Flow_BackToStart</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Task_CheckLimit" name="Сравнить суммарное число GPU с лимитом сотрудника">
+      <bpmn:documentation>Учитывается суммарное число GPU после запуска по всем активным ноутбукам сотрудника. Для запускаемого ноутбука учитывается число GPU из текущего запроса. Сравнение выполняется с персональным лимитом, который обычно равен 5 GPU. Источник фактического числа выделенных GPU на активных ноутбуках требует подтверждения.</bpmn:documentation>
+      <bpmn:incoming>Flow_AccessActive</bpmn:incoming>
+      <bpmn:outgoing>Flow_LimitChecked</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Gateway_LimitExceeded" name="Лимит будет превышен?" gatewayDirection="Diverging" default="Flow_WithinLimit">
+      <bpmn:incoming>Flow_LimitChecked</bpmn:incoming>
+      <bpmn:outgoing>Flow_LimitExceeded</bpmn:outgoing>
+      <bpmn:outgoing>Flow_WithinLimit</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Task_NotifyLimit" name="Показать «Превышение лимита числа GPU»">
+      <bpmn:documentation>Текст сообщения: «Превышение лимита числа GPU».</bpmn:documentation>
+      <bpmn:incoming>Flow_LimitExceeded</bpmn:incoming>
+      <bpmn:outgoing>Flow_LimitRefusal</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_TryAllocate" name="Попытаться выделить запрошенные GPU">
+      <bpmn:documentation>Проверить и выделить свободные GPU в доступном кластере. При недостаточном количестве запрошенная среда не запускается. GPU работающих сред остаются закреплёнными за ними.</bpmn:documentation>
+      <bpmn:incoming>Flow_WithinLimit</bpmn:incoming>
+      <bpmn:outgoing>Flow_AllocationChecked</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Gateway_Allocated" name="GPU выделены?" gatewayDirection="Diverging" default="Flow_NoFreeGPU">
+      <bpmn:incoming>Flow_AllocationChecked</bpmn:incoming>
+      <bpmn:outgoing>Flow_NoFreeGPU</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Allocated</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Task_NotifyCapacity" name="Показать отказ из-за нехватки GPU">
+      <bpmn:documentation>Рабочая формулировка: «Недостаточно свободных GPU для запуска среды. Попробуйте позже». Colab возвращает отказ сразу, без очереди. Точный текст интерфейса требует подтверждения.</bpmn:documentation>
+      <bpmn:incoming>Flow_NoFreeGPU</bpmn:incoming>
+      <bpmn:outgoing>Flow_CapacityRefusal</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Gateway_MergeRefusals" gatewayDirection="Converging">
+      <bpmn:incoming>Flow_LimitRefusal</bpmn:incoming>
+      <bpmn:incoming>Flow_CapacityRefusal</bpmn:incoming>
+      <bpmn:outgoing>Flow_RefusalHandled</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="Task_DecideRetry" name="Решить, повторять ли запуск">
+      <bpmn:documentation>При повторе сотрудник сам инициирует новый запуск и может поменять число GPU.</bpmn:documentation>
+      <bpmn:incoming>Flow_RefusalHandled</bpmn:incoming>
+      <bpmn:outgoing>Flow_RetryDecision</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Gateway_Retry" name="Повторить запуск?" gatewayDirection="Diverging" default="Flow_StopAttempt">
+      <bpmn:incoming>Flow_RetryDecision</bpmn:incoming>
+      <bpmn:outgoing>Flow_StopAttempt</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Retry</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="End_Stopped" name="Попытка запуска завершена">
+      <bpmn:incoming>Flow_StopAttempt</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="Task_StartRuntime" name="Запустить GPU-среду">
+      <bpmn:incoming>Flow_Allocated</bpmn:incoming>
+      <bpmn:outgoing>Flow_RuntimeReady</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="Task_UseRuntime" name="Работать в GPU-среде">
+      <bpmn:incoming>Flow_RuntimeReady</bpmn:incoming>
+      <bpmn:outgoing>Flow_WorkDone</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_StopRuntime" name="Остановить среду выполнения">
+      <bpmn:documentation>Описано явное завершение сеанса сотрудником.</bpmn:documentation>
+      <bpmn:incoming>Flow_WorkDone</bpmn:incoming>
+      <bpmn:outgoing>Flow_StopRuntime</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="Task_ReleaseGPU" name="Освободить выделенные GPU">
+      <bpmn:incoming>Flow_StopRuntime</bpmn:incoming>
+      <bpmn:outgoing>Flow_GPUReleased</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_GPUReleased" name="GPU освобождены">
+      <bpmn:incoming>Flow_GPUReleased</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Need" sourceRef="Start_NeedGPU" targetRef="Gateway_BeginAttempt" />
+    <bpmn:sequenceFlow id="Flow_BackToStart" sourceRef="Gateway_MergeRetries" targetRef="Gateway_BeginAttempt" />
+    <bpmn:sequenceFlow id="Flow_RequestStart" sourceRef="Gateway_BeginAttempt" targetRef="Task_RequestStart" />
+    <bpmn:sequenceFlow id="Flow_CheckAccess" sourceRef="Task_RequestStart" targetRef="Task_CheckAccess" />
+    <bpmn:sequenceFlow id="Flow_AccessChecked" sourceRef="Task_CheckAccess" targetRef="Gateway_AccessActive" />
+    <bpmn:sequenceFlow id="Flow_NoAccess" name="Нет" sourceRef="Gateway_AccessActive" targetRef="Call_RequestAccess" />
+    <bpmn:sequenceFlow id="Flow_AccessActive" name="Да" sourceRef="Gateway_AccessActive" targetRef="Task_CheckLimit">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${gpuAccessActive == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_AccessProcessed" sourceRef="Call_RequestAccess" targetRef="Gateway_AccessGranted" />
+    <bpmn:sequenceFlow id="Flow_AccessDenied" name="Нет" sourceRef="Gateway_AccessGranted" targetRef="End_AccessDenied" />
+    <bpmn:sequenceFlow id="Flow_AccessGranted" name="Да" sourceRef="Gateway_AccessGranted" targetRef="Gateway_MergeRetries">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${gpuAccessGranted == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Retry" name="Да" sourceRef="Gateway_Retry" targetRef="Gateway_MergeRetries">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${retryRequested == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_LimitChecked" sourceRef="Task_CheckLimit" targetRef="Gateway_LimitExceeded" />
+    <bpmn:sequenceFlow id="Flow_LimitExceeded" name="Да" sourceRef="Gateway_LimitExceeded" targetRef="Task_NotifyLimit">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${projectedGpuCount &gt; gpuLimit}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_WithinLimit" name="Нет" sourceRef="Gateway_LimitExceeded" targetRef="Task_TryAllocate" />
+    <bpmn:sequenceFlow id="Flow_LimitRefusal" sourceRef="Task_NotifyLimit" targetRef="Gateway_MergeRefusals" />
+    <bpmn:sequenceFlow id="Flow_AllocationChecked" sourceRef="Task_TryAllocate" targetRef="Gateway_Allocated" />
+    <bpmn:sequenceFlow id="Flow_NoFreeGPU" name="Нет" sourceRef="Gateway_Allocated" targetRef="Task_NotifyCapacity" />
+    <bpmn:sequenceFlow id="Flow_Allocated" name="Да" sourceRef="Gateway_Allocated" targetRef="Task_StartRuntime">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${gpuAllocated == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_CapacityRefusal" sourceRef="Task_NotifyCapacity" targetRef="Gateway_MergeRefusals" />
+    <bpmn:sequenceFlow id="Flow_RefusalHandled" sourceRef="Gateway_MergeRefusals" targetRef="Task_DecideRetry" />
+    <bpmn:sequenceFlow id="Flow_RetryDecision" sourceRef="Task_DecideRetry" targetRef="Gateway_Retry" />
+    <bpmn:sequenceFlow id="Flow_StopAttempt" name="Нет" sourceRef="Gateway_Retry" targetRef="End_Stopped" />
+    <bpmn:sequenceFlow id="Flow_RuntimeReady" sourceRef="Task_StartRuntime" targetRef="Task_UseRuntime" />
+    <bpmn:sequenceFlow id="Flow_WorkDone" sourceRef="Task_UseRuntime" targetRef="Task_StopRuntime" />
+    <bpmn:sequenceFlow id="Flow_StopRuntime" sourceRef="Task_StopRuntime" targetRef="Task_ReleaseGPU" />
+    <bpmn:sequenceFlow id="Flow_GPUReleased" sourceRef="Task_ReleaseGPU" targetRef="End_GPUReleased" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_GPU_Usage" name="Использование GPU-ресурсов · AS IS">
+    <bpmndi:BPMNPlane id="Plane_GPU_Usage" bpmnElement="Collaboration_GPU_Usage">
+      <bpmndi:BPMNShape id="Participant_GPU_Usage_di" bpmnElement="Participant_GPU_Usage" isHorizontal="true">
+        <dc:Bounds x="160" y="75" width="2790" height="655" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Colab_di" bpmnElement="Lane_Colab" isHorizontal="true">
+        <dc:Bounds x="190" y="398" width="2760" height="332" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Employee_di" bpmnElement="Lane_Employee" isHorizontal="true">
+        <dc:Bounds x="190" y="75" width="2760" height="323" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_NeedGPU_di" bpmnElement="Start_NeedGPU">
+        <dc:Bounds x="227" y="326" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="196" y="367" width="98" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_BeginAttempt_di" bpmnElement="Gateway_BeginAttempt" isMarkerVisible="true">
+        <dc:Bounds x="305" y="319" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_RequestStart_di" bpmnElement="Task_RequestStart">
+        <dc:Bounds x="395" y="300" width="170" height="88" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_CheckAccess_di" bpmnElement="Task_CheckAccess">
+        <dc:Bounds x="615" y="522" width="145" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_AccessActive_di" bpmnElement="Gateway_AccessActive" isMarkerVisible="true">
+        <dc:Bounds x="800" y="535" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="763" y="600" width="125" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Call_RequestAccess_di" bpmnElement="Call_RequestAccess">
+        <dc:Bounds x="873" y="232" width="170" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_AccessGranted_di" bpmnElement="Gateway_AccessGranted" isMarkerVisible="true">
+        <dc:Bounds x="1074" y="245" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1045" y="305" width="106" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_AccessDenied_di" bpmnElement="End_AccessDenied">
+        <dc:Bounds x="1209" y="252" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1163" y="292" width="127" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_MergeRetries_di" bpmnElement="Gateway_MergeRetries" isMarkerVisible="true">
+        <dc:Bounds x="1030" y="101" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_CheckLimit_di" bpmnElement="Task_CheckLimit">
+        <dc:Bounds x="910" y="516" width="160" height="88" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_LimitExceeded_di" bpmnElement="Gateway_LimitExceeded" isMarkerVisible="true">
+        <dc:Bounds x="1100" y="535" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1066" y="602" width="119" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_NotifyLimit_di" bpmnElement="Task_NotifyLimit">
+        <dc:Bounds x="1200" y="429" width="180" height="67" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_TryAllocate_di" bpmnElement="Task_TryAllocate">
+        <dc:Bounds x="1228" y="522" width="177" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_Allocated_di" bpmnElement="Gateway_Allocated" isMarkerVisible="true">
+        <dc:Bounds x="1450" y="535" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1422" y="603" width="106" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_NotifyCapacity_di" bpmnElement="Task_NotifyCapacity">
+        <dc:Bounds x="1565" y="429" width="180" height="67" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_MergeRefusals_di" bpmnElement="Gateway_MergeRefusals" isMarkerVisible="true">
+        <dc:Bounds x="1792" y="245" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_DecideRetry_di" bpmnElement="Task_DecideRetry">
+        <dc:Bounds x="1877" y="232" width="153" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_Retry_di" bpmnElement="Gateway_Retry" isMarkerVisible="true">
+        <dc:Bounds x="2060" y="245" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2032" y="306" width="107" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Stopped_di" bpmnElement="End_Stopped">
+        <dc:Bounds x="2230" y="252" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2189" y="294" width="118" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_StartRuntime_di" bpmnElement="Task_StartRuntime">
+        <dc:Bounds x="1565" y="522" width="169" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_UseRuntime_di" bpmnElement="Task_UseRuntime">
+        <dc:Bounds x="2273" y="312" width="150" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_StopRuntime_di" bpmnElement="Task_StopRuntime">
+        <dc:Bounds x="2470" y="312" width="157" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ReleaseGPU_di" bpmnElement="Task_ReleaseGPU">
+        <dc:Bounds x="2680" y="522" width="147" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_GPUReleased_di" bpmnElement="End_GPUReleased">
+        <dc:Bounds x="2863" y="542" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2828" y="590" width="106" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Note_Limit_di" bpmnElement="Note_Limit">
+        <dc:Bounds x="879" y="652" width="285" height="69" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Note_Immediate_di" bpmnElement="Note_Immediate">
+        <dc:Bounds x="1667" y="133" width="291" height="44" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Note_NoPreemption_di" bpmnElement="Note_NoPreemption">
+        <dc:Bounds x="1540" y="652" width="266" height="43" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_Need_di" bpmnElement="Flow_Need">
+        <di:waypoint x="263" y="344" />
+        <di:waypoint x="305" y="344" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_RequestStart_di" bpmnElement="Flow_RequestStart">
+        <di:waypoint x="355" y="344" />
+        <di:waypoint x="395" y="344" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CheckAccess_di" bpmnElement="Flow_CheckAccess">
+        <di:waypoint x="565" y="344" />
+        <di:waypoint x="585" y="344" />
+        <di:waypoint x="585" y="560" />
+        <di:waypoint x="615" y="560" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_AccessChecked_di" bpmnElement="Flow_AccessChecked">
+        <di:waypoint x="760" y="560" />
+        <di:waypoint x="800" y="560" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_NoAccess_di" bpmnElement="Flow_NoAccess">
+        <di:waypoint x="825" y="535" />
+        <di:waypoint x="825" y="270" />
+        <di:waypoint x="873" y="270" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="833" y="464" width="35" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_AccessActive_di" bpmnElement="Flow_AccessActive">
+        <di:waypoint x="850" y="560" />
+        <di:waypoint x="910" y="560" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="863" y="536" width="30" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_AccessProcessed_di" bpmnElement="Flow_AccessProcessed">
+        <di:waypoint x="1043" y="270" />
+        <di:waypoint x="1074" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_AccessDenied_di" bpmnElement="Flow_AccessDenied">
+        <di:waypoint x="1124" y="270" />
+        <di:waypoint x="1209" y="270" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1150" y="245" width="36" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_AccessGranted_di" bpmnElement="Flow_AccessGranted">
+        <di:waypoint x="1099" y="245" />
+        <di:waypoint x="1099" y="193" />
+        <di:waypoint x="1055" y="193" />
+        <di:waypoint x="1055" y="151" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1107" y="198" width="28" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_BackToStart_di" bpmnElement="Flow_BackToStart">
+        <di:waypoint x="1030" y="126" />
+        <di:waypoint x="330" y="126" />
+        <di:waypoint x="330" y="319" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_LimitChecked_di" bpmnElement="Flow_LimitChecked">
+        <di:waypoint x="1070" y="560" />
+        <di:waypoint x="1100" y="560" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_LimitExceeded_di" bpmnElement="Flow_LimitExceeded">
+        <di:waypoint x="1125" y="535" />
+        <di:waypoint x="1125" y="462" />
+        <di:waypoint x="1200" y="462" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1143" y="439" width="31" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_WithinLimit_di" bpmnElement="Flow_WithinLimit">
+        <di:waypoint x="1150" y="560" />
+        <di:waypoint x="1228" y="560" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1175" y="536" width="35" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_AllocationChecked_di" bpmnElement="Flow_AllocationChecked">
+        <di:waypoint x="1405" y="560" />
+        <di:waypoint x="1450" y="560" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_NoFreeGPU_di" bpmnElement="Flow_NoFreeGPU">
+        <di:waypoint x="1475" y="535" />
+        <di:waypoint x="1475" y="462" />
+        <di:waypoint x="1565" y="462" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1501" y="438" width="34" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Allocated_di" bpmnElement="Flow_Allocated">
+        <di:waypoint x="1500" y="560" />
+        <di:waypoint x="1565" y="560" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1515" y="536" width="30" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_LimitRefusal_di" bpmnElement="Flow_LimitRefusal">
+        <di:waypoint x="1290" y="429" />
+        <di:waypoint x="1290" y="204" />
+        <di:waypoint x="1817" y="204" />
+        <di:waypoint x="1817" y="245" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CapacityRefusal_di" bpmnElement="Flow_CapacityRefusal">
+        <di:waypoint x="1655" y="429" />
+        <di:waypoint x="1655" y="270" />
+        <di:waypoint x="1792" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_RefusalHandled_di" bpmnElement="Flow_RefusalHandled">
+        <di:waypoint x="1842" y="270" />
+        <di:waypoint x="1877" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_RetryDecision_di" bpmnElement="Flow_RetryDecision">
+        <di:waypoint x="2030" y="270" />
+        <di:waypoint x="2060" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_StopAttempt_di" bpmnElement="Flow_StopAttempt">
+        <di:waypoint x="2110" y="270" />
+        <di:waypoint x="2230" y="270" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2148" y="245" width="35" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Retry_di" bpmnElement="Flow_Retry">
+        <di:waypoint x="2085" y="245" />
+        <di:waypoint x="2085" y="126" />
+        <di:waypoint x="1080" y="126" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2094" y="173" width="28" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_RuntimeReady_di" bpmnElement="Flow_RuntimeReady">
+        <di:waypoint x="1734" y="560" />
+        <di:waypoint x="1768" y="560" />
+        <di:waypoint x="1768" y="350" />
+        <di:waypoint x="2273" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_WorkDone_di" bpmnElement="Flow_WorkDone">
+        <di:waypoint x="2423" y="350" />
+        <di:waypoint x="2470" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_StopRuntime_di" bpmnElement="Flow_StopRuntime">
+        <di:waypoint x="2627" y="350" />
+        <di:waypoint x="2654" y="350" />
+        <di:waypoint x="2654" y="560" />
+        <di:waypoint x="2680" y="560" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_GPUReleased_di" bpmnElement="Flow_GPUReleased">
+        <di:waypoint x="2827" y="560" />
+        <di:waypoint x="2863" y="560" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_Note_Limit_di" bpmnElement="Association_Note_Limit">
+        <di:waypoint x="990" y="604" />
+        <di:waypoint x="990" y="652" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_Note_Immediate_di" bpmnElement="Association_Note_Immediate">
+        <di:waypoint x="1953" y="232" />
+        <di:waypoint x="1953" y="177" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_Note_NoPreemption_di" bpmnElement="Association_Note_NoPreemption">
+        <di:waypoint x="1650" y="598" />
+        <di:waypoint x="1650" y="652" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Participant_Cluster_di" bpmnElement="Participant_Cluster" isHorizontal="true">
+        <dc:Bounds x="160" y="790" width="2790" height="62" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Msg_RightsRequest_di" bpmnElement="Msg_RightsRequest">
+        <di:waypoint x="650" y="598" />
+        <di:waypoint x="650" y="790" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="512" y="751" width="132" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_RightsResult_di" bpmnElement="Msg_RightsResult">
+        <di:waypoint x="723" y="780" />
+        <di:waypoint x="723" y="598" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="730" y="751" width="142" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_Allocate_di" bpmnElement="Msg_Allocate">
+        <di:waypoint x="1266" y="598" />
+        <di:waypoint x="1266" y="790" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1130" y="746" width="130" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_AllocateResult_di" bpmnElement="Msg_AllocateResult">
+        <di:waypoint x="1375" y="790" />
+        <di:waypoint x="1375" y="598" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1382" y="746" width="151" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_Release_di" bpmnElement="Msg_Release">
+        <di:waypoint x="2714" y="598" />
+        <di:waypoint x="2714" y="790" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2563" y="747" width="143" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
