@@ -50,6 +50,22 @@ class ChatAcceptance(unittest.TestCase):
         self.assertTrue(self.ask("Посчитай на 4 GPU")["needs_clarification"])
         self.assertTrue(self.ask("Посчитай -4 GPU на 2 часа")["needs_clarification"])
 
+    def test_a02_calculation_continues_in_both_orders(self):
+        self.assertIn("длительность", self.ask("Посчитай 4 GPU")["answer"])
+        self.assertIn("6 GPU-ч", self.ask("на 90 минут")["answer"])
+        self.assertIn("число GPU", self.ask("Рассчитай на 1,5 часа")["answer"])
+        self.assertIn("3 GPU-ч", self.ask("2 GPU")["answer"])
+        self.ask("Сколько спишут за 3 GPU?")
+        self.assertTrue(self.ask("0 минут")["needs_clarification"])
+        self.assertIn("Расход по интервалам: 3 × 2 = 6 GPU-ч", self.ask("2 часа")["answer"])
+
+    def test_a02_new_topic_clears_unfinished_calculation(self):
+        self.ask("Посчитай 4 GPU")
+        self.ask("Как оформить доступ?")
+        self.assertNotIn("6 GPU-ч", self.ask("90 минут")["answer"])
+        self.ask("Посчитай 4 GPU")
+        self.assertNotIn("6 GPU-ч", self.chat.answer({"user_id": "U-B"}, "90 минут")["answer"])
+
     def test_a03_monthly_balance_with_reserve(self):
         self.assertEqual(self.ask("Остаток QA1")["cards"][0]["fields"]["Доступно, GPU-ч"], "10")
         self.chat.data["quota_snapshots"]["QA1"]["active_reserved_gpu_hours"] = 5
@@ -67,6 +83,48 @@ class ChatAcceptance(unittest.TestCase):
         self.assertIn("Нет данных", result["cards"][0]["fields"]["Данные"])
         result = self.ask("Сколько A100 на кластере 5?")
         self.assertEqual(result["cards"][0]["fields"]["Свободно GPU"], 0)
+
+    def test_a05_launch_conditions_use_request_details_and_explicit_overrides(self):
+        result = self.ask("Можно ли запустить REQ-024?")
+        status, capacity, quota = result["cards"]
+        self.assertEqual(status["fields"]["Заявка"], "REQ-024")
+        self.assertEqual(capacity["fields"]["По снимку"], "Недостаточно GPU")
+        self.assertEqual(quota["fields"]["Требуется, GPU-ч"], "8")
+        self.assertEqual(quota["fields"]["По остатку"], "Остатка хватает")
+        self.assertTrue(capacity["as_of"] and quota["as_of"])
+        self.assertEqual(self.ask("А хватит ли квоты?")["cards"][-1]["fields"]["Квота"], "QA1")
+        result = self.ask("Проверь условия запуска REQ-024 на кластере 5")
+        self.assertEqual(result["cards"][-1]["fields"]["Квота"], "QPUBLIC56")
+
+    def test_a05_joint_check_without_request_and_with_multiple_quotas(self):
+        separate = self.ask("Хватит ли 4 GPU A100 на кластере 1 на 3 часа?")
+        self.assertEqual(separate["cards"][-1]["fields"]["По остатку"], "Остатка недостаточно")
+        self.chat.data["quota_snapshots"]["QPUBLIC56"]["cluster_ids"].append(1)
+        self.assertTrue(self.ask("Проверь условия запуска")["needs_clarification"])
+        self.assertTrue(self.ask("кластер 1, A100, 4 GPU на 2 часа")["needs_clarification"])
+        result = self.ask("QA1")
+        self.assertFalse(result["needs_clarification"])
+        self.assertEqual(result["cards"][-1]["fields"]["Требуется, GPU-ч"], "8")
+
+    def test_a05_joint_check_keeps_unknown_and_limits_separate(self):
+        result = self.ask("Хватит ли 4 GPU A100 на кластере 5 на 3 часа?")
+        capacity, quota = result["cards"]
+        self.assertEqual(capacity["fields"]["Свободно GPU"], 0)
+        self.assertEqual(quota["fields"]["По остатку"], "Остатка хватает")
+        self.assertEqual(quota["fields"]["По жёсткому пределу"], "Превышен")
+        result = self.ask("Хватит ли 4 GPU H100 на кластере 1 на 2 часа?")
+        self.assertIn("Нет данных", result["cards"][0]["fields"]["Данные"])
+        self.assertEqual(result["cards"][1]["fields"]["Доступно, GPU-ч"], "10")
+        result = self.ask("Хватит ли 4 GPU A100 на кластере 5 на 2 часа по QA1?")
+        self.assertIn("Квота для выбранного кластера недоступна", result["answer"])
+        self.assertEqual(len(result["cards"]), 1)
+
+    def test_a06_launch_check_reauthorizes_request_after_clarification(self):
+        self.assertTrue(self.ask("Проверь условия запуска")["needs_clarification"])
+        result = self.ask("REQ-101")
+        self.assertEqual(result["answer"], UNAVAILABLE)
+        self.assertFalse(result["cards"])
+        self.assertNotIn("launch_check", self.session)
 
     def test_a06_foreign_id_is_opaque_and_drops_context(self):
         self.ask("REQ-024")

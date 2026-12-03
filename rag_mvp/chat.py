@@ -21,9 +21,21 @@ INTERVAL = re.compile(
     rf"({NUMBER})\s*gpu(?!\s*[-‐–]\s*ч)\s*(?:ещ[её]\s+)?(?:на|по|[×x*])?\s*"
     rf"(?:(?:ещ[её]\s+)?(?:на\s+)?({NUMBER})\s*)?({UNITS})", re.I,
 )
+GPU_COUNT = re.compile(rf"({NUMBER})\s*gpu\b(?!\s*[-‐–]\s*ч)", re.I)
+DURATION = re.compile(rf"(?:на\s+)?({NUMBER})\s*({UNITS})", re.I)
+CLUSTER = re.compile(r"кластер[а-я]*\s*(?:№\s*)?(\d+)", re.I)
+GPU_MODEL = re.compile(r"\b(?:[ahvl]\d{2,4}|rtx\s*\d{4})\b", re.I)
+REQUEST_ID = re.compile(r"\breq-\d{1,16}\b", re.I)
+QUOTA_ID = re.compile(r"\bq(?:[ab]\d+|public\d+)\b", re.I)
+QUOTA_BALANCE = re.compile(r"остат\w*\s+(?:по\s+)?квот|хват[а-я]*\s+(?:ли\s+)?(?:[а-я]+\s+)?квот")
+CHECK_LAUNCH = re.compile(
+    rf"(?:хват[а-я]*\s+(?:ли\s+)?(?:{NUMBER}\s+)?(?:свободных\s+)?gpu|услови[яй]\s+запуска|"
+    r"можно\s+(?:ли\s+)?(?:запуст|выдел)|проверь\s+(?:запуск|условия))"
+)
 GPU_HOURS = re.compile(rf"({NUMBER})\s*gpu\s*[-‐–]\s*ч(?:ас(?:а|ов)?)?\b", re.I)
 FOLLOWUP = re.compile(
-    r"статус|когда\s+(?:запуст|старт)|ровно|\bжд[еёу]|мо[яей]\s+заяв|почему\s+(?:отказ|откл)",
+    r"статус|когда\s+(?:запуст|старт)|ровно|\bжд[еёу]|мо[яей]\s+заяв|почему\s+(?:отказ|откл)|"
+    r"^а\s+хват[а-я]*\s+ли\s+квот",
     re.I,
 )
 UNAVAILABLE = "Заявка недоступна или не найдена."
@@ -46,6 +58,65 @@ def balance(quota):
                ("limit_gpu_hours", "used_gpu_hours", "active_reserved_gpu_hours")]
     remaining = amounts[0] - sum(amounts[1:])
     return remaining if min(amounts) >= 0 and remaining >= 0 else None
+
+
+def duration_hours(amount, unit):
+    duration = decimal(amount)
+    return duration / 60 if unit.lower().startswith("мин") else duration
+
+
+def valid_count(count):
+    return count > 0 and count % 1 == 0
+
+
+def launch_reply(question):
+    remainder = question
+    for pattern in (INTERVAL, REQUEST_ID, CLUSTER, GPU_MODEL, QUOTA_ID, GPU_COUNT, DURATION):
+        remainder = pattern.sub(" ", remainder)
+    return remainder != question and not re.sub(r"\b(?:на|в|и|для|по)\b|[\s,;]+", "", remainder)
+
+
+def calculation(session, question):
+    pending = session.pop("calculation", None)
+    followup = pending is not None and (DURATION.fullmatch(question) or GPU_COUNT.fullmatch(question)
+                                        or re.fullmatch(NUMBER, question))
+    calculating = re.search(r"посчит|рассчита|сколько\s+(?:нужно|спиш)", question)
+    intervals = INTERVAL.findall(question)
+    actual = bool(re.search(r"спиш|расход|выделили", question))
+    if intervals:
+        hours = [(decimal(count), duration_hours(duration or 1, unit)) for count, duration, unit in intervals]
+    elif followup or calculating:
+        pending = pending if followup else {}
+        count_match = GPU_COUNT.search(question)
+        duration_match = DURATION.search(question)
+        count = decimal(count_match[1]) if count_match else pending.get("count")
+        duration = duration_hours(*duration_match.groups()) if duration_match else pending.get("duration")
+        if followup and count is None and re.fullmatch(NUMBER, question):
+            count = decimal(question)
+        if count is not None and not valid_count(count):
+            session["calculation"] = {"duration": duration, "actual": actual or pending.get("actual")}
+            return ["Укажите целое положительное число GPU."], True
+        if duration is not None and duration <= 0:
+            duration = None
+        actual = actual or pending.get("actual")
+        if count is None or duration is None:
+            session["calculation"] = {"count": count, "duration": duration, "actual": actual}
+            prompt = ("Уточните число GPU." if count is None
+                      else "Уточните длительность в минутах или часах.")
+            return [prompt], True
+        hours = [(count, duration)]
+    else:
+        return [], False
+    if any(not valid_count(count) or duration <= 0 for count, duration in hours):
+        return ["Укажите целое положительное число GPU и положительную длительность."], True
+    total = sum(count * duration for count, duration in hours)
+    formula = " + ".join(f"{display(count)} × {display(duration)}" for count, duration in hours)
+    title = "Расход по интервалам" if actual else "Запрошено"
+    notes = [f"{title}: {formula} = {display(total)} GPU-ч."]
+    reserve = re.search(rf"резерв\w*\s+(?:в\s+)?({NUMBER})\s*gpu", question)
+    if reserve and decimal(reserve[1]) >= total:
+        notes.append(f"Неиспользованный резерв: {display(decimal(reserve[1]) - total)} GPU-ч.")
+    return notes, False
 
 
 def card(title, fields, as_of=None):
@@ -103,6 +174,48 @@ class Chat:
             fields["Жёсткий предел, GPU-ч"] = display(quota["hard_cap_gpu_hours"])
         return card("Месячная квота", fields, quota["as_of"])
 
+    def launch_check(self, user, cluster, gpu_model, quota_id, requested, duration):
+        notes, cards = [], []
+        missing = []
+        if cluster is None:
+            missing.append("кластер")
+        if gpu_model is None:
+            missing.append("модель GPU")
+        if requested is None:
+            missing.append("число GPU")
+        if duration is None:
+            missing.append("длительность")
+        if cluster is not None:
+            if cluster not in user["allowed_cluster_ids"]:
+                return ["Данные по этому кластеру недоступны для выбранного профиля."], [], False
+            if gpu_model:
+                cards.append(self.capacity(cluster, gpu_model, int(requested) if requested is not None else None))
+                notes.append("Снимок свободных GPU не гарантирует запуск.")
+            candidates = [entry for entry in user["allowed_quota_ids"]
+                          if cluster in self.data["quota_snapshots"].get(entry, {}).get("cluster_ids", [])]
+            if quota_id is None and len(candidates) == 1:
+                quota_id = candidates[0]
+            if quota_id is None and candidates:
+                missing.append("квоту (" + ", ".join(candidates) + ")")
+            elif quota_id not in candidates:
+                notes.append("Квота для выбранного кластера недоступна.")
+            else:
+                quota = self.quota(user, quota_id)
+                quota_card = self.quota_card(quota_id, quota)
+                cards.append(quota_card)
+                remaining = balance(quota) if quota else None
+                if requested is not None and duration is not None and remaining is not None:
+                    needed = requested * duration
+                    fields = quota_card["fields"]
+                    fields["Требуется, GPU-ч"] = display(needed)
+                    fields["По остатку"] = "Остатка хватает" if needed <= remaining else "Остатка недостаточно"
+                    cap = quota["hard_cap_gpu_hours"]
+                    if cap is not None:
+                        fields["По жёсткому пределу"] = "Превышен" if needed > decimal(cap) else "Не превышен"
+        if missing:
+            notes.append("Уточните " + ", ".join(missing) + ".")
+        return notes, cards, bool(missing)
+
     def status_card(self, request_id, item):
         status, action = STATUS[item["status"]]
         fields = {"Заявка": request_id, "Статус": status, "Следующий шаг": action}
@@ -121,6 +234,7 @@ class Chat:
         return card("Заявка", fields, item["status_at"])
 
     def finish(self, question, notes, cards, chunks, clarify=False, generation=True):
+        chunks = list({chunk["id"]: chunk for chunk in chunks if chunk}.values())[:4]
         sources = []
         if chunks:
             generated = self.model.explain(question, chunks) if generation else None
@@ -140,8 +254,11 @@ class Chat:
     def answer(self, session, message):
         user_id = session["user_id"]
         user = self.data["users"][user_id]
-        question = message.lower().replace("ё", "е")
-        request_ids = list(dict.fromkeys(re.findall(r"\bREQ-\d{1,16}\b", message.upper())))
+        question = message.lower().replace("ё", "е").strip().rstrip("?.!")
+        pending_check = session.pop("launch_check", None)
+        if pending_check and launch_reply(question):
+            question = f"{pending_check} {question}"
+        request_ids = list(dict.fromkeys(REQUEST_ID.findall(question.upper())))
         if len(request_ids) > 1:
             session.pop("request_id", None)
             return response("Уточните один идентификатор заявки.", clarify=True)
@@ -149,6 +266,7 @@ class Chat:
         explicit_id = request_ids[0] if request_ids else None
         if explicit_id:
             session.pop("request_id", None)
+            session.pop("calculation", None)
         request_id = explicit_id or (session.get("request_id") if FOLLOWUP.search(question) else None)
         item = self.data["requests"].get(request_id)
         if request_id and (item is None or item["owner_id"] != user_id):
@@ -163,24 +281,50 @@ class Chat:
             return response("Выполните действие в корпоративном портале. Для пересмотра квоты "
                             "подготовьте обоснование потребности, для работы с заявкой откройте её карточку.")
 
-        cluster_match = re.search(r"кластер[а-я]*\s*(?:№\s*)?(\d+)", question)
-        model_match = re.search(r"\b(?:[ahvl]\d{2,4}|rtx\s*\d{4})\b", question)
-        quota_match = re.search(r"\bq(?:[ab]\d+|public\d+)\b", question)
+        cluster_match = CLUSTER.search(question)
+        model_match = GPU_MODEL.search(question)
+        quota_match = QUOTA_ID.search(question)
         cluster = int(cluster_match[1]) if cluster_match else (item["cluster_id"] if item else None)
         gpu_model = model_match[0].upper() if model_match else (item["gpu_model"] if item else None)
-        quota_id = quota_match[0].upper() if quota_match else (item["quota_id"] if item else None)
+        quota_id = quota_match[0].upper() if quota_match else None
+        if quota_id is None and item and cluster == item["cluster_id"]:
+            quota_id = item["quota_id"]
+        asks_capacity = re.search(r"свобод|наличие|доступн\w*\s+gpu|есть ли\s+gpu", question)
+        quota_question = bool(quota_match or QUOTA_BALANCE.search(question))
+        joint = bool(CHECK_LAUNCH.search(question) or (quota_question and asks_capacity)
+                     or (item and (quota_question or asks_capacity)))
         notes, cards, chunks = [], [], []
         clarify = False
 
         if item:
             cards.append(self.status_card(request_id, item))
-            if item["status"] == "queued" and cluster in user["allowed_cluster_ids"] and gpu_model:
+            if not joint and item["status"] == "queued" and cluster in user["allowed_cluster_ids"] and gpu_model:
                 cards.append(self.capacity(cluster, gpu_model, item["gpu_count"]))
                 notes.append("Снимок свободных GPU не гарантирует запуск.")
             if item["reason_code"] in {"HARD_CAP_EXCEEDED", "AUTO_THRESHOLD_REACHED"}:
                 chunks.append(self.knowledge.select("approval"))
 
-        asks_capacity = re.search(r"свобод|наличие|доступн\w*\s+gpu|есть ли\s+gpu", question)
+        if joint:
+            session.pop("calculation", None)
+            count_match = GPU_COUNT.search(question)
+            duration_match = DURATION.search(question)
+            requested = decimal(count_match[1]) if count_match else (item["gpu_count"] if item else None)
+            minutes = item["duration_minutes"] if item else None
+            duration = (duration_hours(*duration_match.groups()) if duration_match
+                        else duration_hours(minutes, "мин") if minutes is not None else None)
+            if requested is not None and not valid_count(requested):
+                return response("Укажите целое положительное число GPU.", clarify=True)
+            if duration is not None and duration <= 0:
+                return response("Укажите положительную длительность.", clarify=True)
+            check_notes, check_cards, clarify = self.launch_check(
+                user, cluster, gpu_model, quota_id, requested, duration
+            )
+            if clarify and len(question) <= 2000:
+                session["launch_check"] = question
+            if re.search(r"продл|вытесн|правил|автоодобр|приоритет|простои|простое", question):
+                chunks.extend(self.knowledge.search(question))
+            return self.finish(message, notes + check_notes, cards + check_cards, chunks, clarify, generation=False)
+
         if asks_capacity or (model_match and re.search(r"сколько|имеется|есть ли", question)):
             if cluster is None or gpu_model is None:
                 notes.append("Уточните кластер и модель GPU.")
@@ -191,7 +335,6 @@ class Chat:
                 cards.append(self.capacity(cluster, gpu_model))
                 notes.append("Снимок свободных GPU не гарантирует запуск.")
 
-        quota_question = bool(quota_match or re.search(r"остат\w*\s+(?:по\s+)?квот|хватит\s+(?:ли\s+)?квот", question))
         if quota_question and quota_id is None:
             candidates = [entry for entry in user["allowed_quota_ids"] if cluster is None
                           or cluster in self.data["quota_snapshots"].get(entry, {}).get("cluster_ids", [])]
@@ -204,7 +347,10 @@ class Chat:
                 notes.append("Квота для выбранного кластера недоступна в демо.")
         quota = self.quota(user, quota_id)
         if quota_question and quota_id:
-            cards.append(self.quota_card(quota_id, quota))
+            if quota and cluster is not None and cluster not in quota["cluster_ids"]:
+                notes.append("Квота не применяется к выбранному кластеру.")
+            else:
+                cards.append(self.quota_card(quota_id, quota))
 
         if "продл" in question and cluster in (5, 6):
             explicit_amounts = [decimal(value) for value in GPU_HOURS.findall(question)]
@@ -221,25 +367,9 @@ class Chat:
                     notes.append(f"Демонстрационный жёсткий предел {display(cap)} GPU-ч {outcome}.")
             chunks.append(self.knowledge.select("extension"))
 
-        intervals = [(decimal(count), decimal(duration or 1), unit)
-                     for count, duration, unit in INTERVAL.findall(question)]
-        if intervals:
-            if any(count <= 0 or count % 1 or duration <= 0 for count, duration, _ in intervals):
-                return response("Укажите целое положительное число GPU и положительную длительность.", clarify=True)
-            hours = [(count, duration / 60 if unit.startswith("мин") else duration)
-                     for count, duration, unit in intervals]
-            total = sum(count * duration for count, duration in hours)
-            formula = " + ".join(f"{display(count)} × {display(duration)}" for count, duration in hours)
-            title = "Расход по интервалам" if re.search(r"спиш|расход|выделили", question) else "Запрошено"
-            notes.append(f"{title}: {formula} = {display(total)} GPU-ч.")
-            reserve_match = re.search(rf"резерв\w*\s+(?:в\s+)?({NUMBER})\s*gpu", question)
-            if reserve_match and decimal(reserve_match[1]) >= total:
-                notes.append(f"Неиспользованный резерв: {display(decimal(reserve_match[1]) - total)} GPU-ч.")
-        elif re.search(r"посчит|рассчита|сколько\s+(?:нужно|спиш)", question):
-            notes.append("Уточните длительность в минутах или часах."
-                         if re.search(rf"{NUMBER}\s*gpu\b", question)
-                         else "Уточните число GPU и длительность.")
-            clarify = True
+        calculation_notes, calculation_clarify = calculation(session, question)
+        notes.extend(calculation_notes)
+        clarify = clarify or calculation_clarify
 
         if not item and re.search(r"когда\s+(?:запуст|старт)|почему\s+жду|статус\s+заяв", question):
             notes.append("Укажите идентификатор вашей заявки.")
@@ -247,5 +377,4 @@ class Chat:
 
         if (not cards and not notes) or re.search(r"продл|вытесн|правил|автоодобр|приоритет|простои|простое", question):
             chunks.extend(self.knowledge.search(question))
-        chunks = list({chunk["id"]: chunk for chunk in chunks if chunk}.values())[:4]
         return self.finish(message, notes, cards, chunks, clarify, generation=not (item or cards or notes))
