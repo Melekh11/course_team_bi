@@ -4,3 +4,9 @@
 
 # Local Python bytecode
 __pycache__/
+
+# Rasa virtual environment and generated training files
+/.venv-rasa/
+/.rasa/
+/rasa_nlu/generated/
+/rasa_nlu/models/

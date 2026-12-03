@@ -27,12 +27,16 @@
     <section class="chat" aria-label="Чат с ассистентом">
       <div id="messages" role="log" aria-live="polite"></div>
       <div id="examples" aria-label="Примеры вопросов">
-        <button type="button">Как получить доступ к GPU?</button>
+        <button type="button">Собери черновик заявки</button>
+        <button type="button">Мои заявки</button>
+        <button type="button">Мои квоты</button>
+        <button type="button">Где есть свободные видеокарты?</button>
         <button type="button" id="request-example" hidden>Почему REQ-024 в очереди?</button>
         <button type="button">Посчитай 4 GPU на 2 часа</button>
       </div>
       <form id="chat-form">
         <label for="message">Ваш вопрос</label>
+        <button type="button" id="reset-dialog">Сбросить диалог</button>
         <div class="input-row">
           <textarea id="message" maxlength="2000" rows="2" required disabled></textarea>
           <button id="send" type="submit" disabled>Отправить</button>

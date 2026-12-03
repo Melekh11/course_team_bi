@@ -27,3 +27,5 @@ button { background: #edf5f2; cursor: pointer; }
 :focus-visible { outline: 2px solid #075345; outline-offset: 3px; }
 #feedback { min-height: 1.5em; padding-top: .3rem; }
 @media (max-width: 34rem) { header { display: grid; align-items: start; } main { margin-top: .5rem; } dl { grid-template-columns: 1fr; } dd { padding-bottom: .25rem; } }
+.suggestions { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .75rem; }
+#reset-dialog { font-size: .875rem; margin-left: .5rem; padding: .15rem .5rem; }

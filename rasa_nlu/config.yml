@@ -1,0 +1,18 @@
+recipe: default.v1
+assistant_id: gpu-assistant-nlu
+language: ru
+
+pipeline:
+  - name: WhitespaceTokenizer
+  - name: CountVectorsFeaturizer
+  - name: CountVectorsFeaturizer
+    analyzer: char_wb
+    min_ngram: 2
+    max_ngram: 4
+  - name: DIETClassifier
+    epochs: 50
+    random_seed: 23
+    entity_recognition: false
+  - name: FallbackClassifier
+    threshold: 0.65
+    ambiguity_threshold: 0.10

@@ -5,6 +5,7 @@ from decimal import Decimal, ROUND_HALF_UP, localcontext
 
 from .knowledge import Knowledge, ROOT
 from .model import Model
+from .nlu import IntentModel, configured_model
 
 STATUS = {
     "submitted": ("Подана", "Следите за статусом на портале."),
@@ -39,6 +40,13 @@ FOLLOWUP = re.compile(
     re.I,
 )
 UNAVAILABLE = "Заявка недоступна или не найдена."
+DRAFT_FIELDS = (
+    ("Цель", "Для какой задачи нужны GPU?"),
+    ("Проект", "Как называется проект?"),
+    ("Группа кластеров", "Укажите группу кластеров: 1–4 или 5–6."),
+    ("Число GPU", "Сколько GPU нужно?"),
+    ("Длительность", "На какой срок? Например, «90 минут» или «2 часа»."),
+)
 
 
 def decimal(value):
@@ -123,9 +131,12 @@ def card(title, fields, as_of=None):
     return {"title": title, "fields": fields, "as_of": as_of}
 
 
-def response(answer="", cards=None, sources=None, clarify=False):
-    return {"answer": answer, "cards": cards or [], "sources": sources or [],
-            "needs_clarification": clarify}
+def response(answer="", cards=None, sources=None, clarify=False, suggestions=None):
+    result = {"answer": answer, "cards": cards or [], "sources": sources or [],
+              "needs_clarification": clarify}
+    if suggestions:
+        result["suggestions"] = suggestions
+    return result
 
 
 class Chat:
@@ -133,6 +144,8 @@ class Chat:
         self.data = data if data is not None else json.loads((ROOT / "demo.json").read_text(encoding="utf-8"))
         self.knowledge = knowledge if knowledge is not None else Knowledge()
         self.model = model if model is not None else Model()
+        self.local_nlu = IntentModel()
+        self.nlu = configured_model(self.local_nlu)
 
     def capacity(self, cluster, gpu_model, requested=None):
         snapshot = next((entry for entry in self.data["capacity_snapshots"]
@@ -251,10 +264,141 @@ class Chat:
                      [chunk["id"] for chunk in chunks], clarify)
         return response("\n\n".join(notes), cards, sources, clarify)
 
+    def draft(self, session, flow, question, message):
+        fields = flow["fields"]
+        name, prompt = DRAFT_FIELDS[len(fields)]
+        if name == "Группа кластеров":
+            group = re.fullmatch(r"(?:кластеры\s+)?(1\s*[-–—]\s*4|5\s*[-–—]\s*6)", question)
+            if group is None:
+                return response(prompt, clarify=True)
+            value = "1–4" if group[1].startswith("1") else "5–6"
+        elif name == "Число GPU":
+            match = re.fullmatch(rf"({NUMBER})(?:\s*gpu)?", question)
+            if match is None or not valid_count(decimal(match[1])):
+                return response("Укажите целое положительное число GPU.", clarify=True)
+            value = int(decimal(match[1]))
+        elif name == "Длительность":
+            match = DURATION.fullmatch(question)
+            if match is None or decimal(match[1]) <= 0:
+                return response("Укажите положительную длительность в минутах или часах.", clarify=True)
+            duration = duration_hours(*match.groups())
+            value = message.strip()
+        else:
+            value = message.strip()
+
+        fields[name] = value
+        if len(fields) < len(DRAFT_FIELDS):
+            return response(DRAFT_FIELDS[len(fields)][1], clarify=True)
+        session.pop("flow", None)
+        fields["Запрошено, GPU-ч"] = display(fields["Число GPU"] * duration)
+        return self.finish("", ["Перенесите черновик в форму заявки на корпоративном портале."],
+                           [card("Черновик заявки", fields)], [self.knowledge.select("form")],
+                           generation=False)
+
+    def dialogue(self, session, user, question, message, intent):
+        flow = session.get("flow", {})
+        name = flow.get("intent")
+        if intent == "reset":
+            for key in ("flow", "launch_check", "calculation", "request_id"):
+                session.pop(key, None)
+            return response("Диалог сброшен. Можно начать заново, например «Мои заявки» или «Собери черновик заявки».")
+        if REQUEST_ID.search(question):
+            session.pop("flow", None)
+            return None
+        if intent:
+            for key in ("flow", "launch_check", "calculation"):
+                session.pop(key, None)
+            if intent == "help":
+                return response("Могу собрать черновик заявки, показать ваши заявки и квоты, узнать число "
+                                "свободных GPU, рассчитать GPU-часы и объяснить продление. "
+                                "Например: «Мои заявки» или «Покажи доступность ускорителей».")
+            if intent == "draft":
+                session["flow"] = {"intent": "draft", "fields": {}}
+                return response(DRAFT_FIELDS[0][1], clarify=True)
+            if intent == "requests":
+                active = {"submitted", "under_review", "approved", "queued", "running"}
+                filters = {"актив": active, "очеред": {"queued"}, "отклон": {"rejected"}}
+                selected = next((value for word, value in filters.items() if word in question), set(STATUS))
+                cards = [card("Заявка", {"Заявка": key, "Статус": STATUS[item["status"]][0]}, item["status_at"])
+                         for key, item in sorted(self.data["requests"].items())
+                         if item["owner_id"] == session["user_id"] and item["status"] in selected]
+                if not cards:
+                    return response("Подходящих заявок у вашего профиля нет.")
+                session["flow"] = {"intent": "request_status"}
+                options = [entry["fields"]["Заявка"] for entry in cards]
+                return response("Укажите ID заявки, чтобы открыть её карточку.", cards,
+                                clarify=True, suggestions=options)
+            if intent == "request_status":
+                session.pop("request_id", None)
+                session["flow"] = {"intent": "request_status"}
+                return response("Укажите ID вашей заявки в формате REQ-123.", clarify=True,
+                                suggestions=["Мои заявки"])
+            if intent == "extension":
+                session["flow"] = {"intent": intent}
+                result = self.finish(message, [], [], [self.knowledge.select("extension")])
+                result["answer"] += "\n\nЧтобы сверить статус своей заявки перед продлением, укажите её ID."
+                return result
+            name = intent
+            flow = {"intent": intent}
+
+        if name == "draft":
+            return self.draft(session, flow, question, message)
+        if name == "request_status" and re.fullmatch(r"(?:req[- ]?)?\d+", question):
+            return response("Укажите ID полностью, например в формате REQ-123.", clarify=True)
+        if name == "quotas" and (intent or QUOTA_ID.fullmatch(question)):
+            quota_id = QUOTA_ID.search(question)
+            if quota_id:
+                session.pop("flow", None)
+                if quota_id[0].upper() not in user["allowed_quota_ids"]:
+                    return response("Эта квота недоступна для вашего профиля.")
+                return response(cards=[self.quota_card(quota_id[0].upper(), self.quota(user, quota_id[0].upper()))])
+            options = user["allowed_quota_ids"]
+            if not options:
+                return response("Для вашего профиля нет доступных квот.")
+            session["flow"] = flow
+            return response("Выберите квоту: " + ", ".join(options) + ".",
+                            clarify=True, suggestions=options)
+        if name == "capacity" and (intent or launch_reply(question) or question.isdecimal()):
+            cluster_match = CLUSTER.search(question)
+            model_match = GPU_MODEL.search(question)
+            cluster = int(cluster_match[1]) if cluster_match else flow.get("cluster")
+            if question.isdecimal():
+                cluster = int(question)
+            gpu_model = model_match[0].upper() if model_match else flow.get("gpu_model")
+            if cluster is not None and cluster not in user["allowed_cluster_ids"]:
+                session["flow"] = {"intent": name, "gpu_model": gpu_model}
+                return response("Данные по этому кластеру недоступны. Укажите доступный кластер.", clarify=True)
+            if cluster is None or gpu_model is None:
+                session["flow"] = {"intent": name, "cluster": cluster, "gpu_model": gpu_model}
+                if cluster is None:
+                    options = [f"Кластер {cluster_id}" for cluster_id in user["allowed_cluster_ids"]]
+                    if not options:
+                        session.pop("flow", None)
+                        return response("Для вашего профиля нет доступных кластеров.")
+                    return response("Какой кластер проверить?", clarify=True, suggestions=options)
+                return response("Какую модель GPU проверить? Например, A100.", clarify=True)
+            session.pop("flow", None)
+            return response("Доступность на момент снимка.", [self.capacity(cluster, gpu_model)])
+        session.pop("flow", None)
+        return None
+
     def answer(self, session, message):
         user_id = session["user_id"]
         user = self.data["users"][user_id]
         question = message.lower().replace("ё", "е").strip().rstrip("?.!")
+        has_pending_turn = any(session.get(key) for key in ("flow", "launch_check", "calculation"))
+        has_explicit_parameters = any(pattern.search(question) for pattern in
+                                     (REQUEST_ID, QUOTA_ID, GPU_COUNT, GPU_HOURS, DURATION, CLUSTER, GPU_MODEL))
+        model = self.local_nlu if has_pending_turn or has_explicit_parameters else self.nlu
+        intent = model.predict(question)
+        if (session.get("flow", {}).get("intent") == "extension"
+                and REQUEST_ID.fullmatch(question)):
+            question = f"как продлить заявку {question}"
+        if intent == "launch":
+            question = f"проверь условия запуска {question}"
+        result = self.dialogue(session, user, question, message, intent)
+        if result is not None:
+            return result
         pending_check = session.pop("launch_check", None)
         if pending_check and launch_reply(question):
             question = f"{pending_check} {question}"

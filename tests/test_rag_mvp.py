@@ -10,6 +10,8 @@ from rag_mvp.app import Handler
 from rag_mvp.chat import Chat, UNAVAILABLE
 from rag_mvp.knowledge import Knowledge
 from rag_mvp.model import Model
+from rag_mvp.nlu import IntentModel, RasaIntentModel
+from rasa_nlu.prepare_data import EXAMPLES, export_examples
 
 
 class StubModel:
@@ -185,6 +187,115 @@ class ChatAcceptance(unittest.TestCase):
         result = self.ask("Как получить доступ к GPU?")
         self.assertEqual(result["answer"], "Ответ модели с источником")
         self.assertEqual(len(result["sources"]), 1)
+
+
+class GuidedDialogues(unittest.TestCase):
+    def setUp(self):
+        self.chat = Chat(model=StubModel())
+        self.session = {"user_id": "U-A"}
+
+    def ask(self, message):
+        return self.chat.answer(self.session, message)
+
+    def test_draft_collects_and_validates_fields_without_creating_request(self):
+        previous = copy.deepcopy(self.chat.data)
+        self.assertIn("Для какой задачи", self.ask("Помоги заполнить заявку")["answer"])
+        for reply, next_field in [
+            ("Обучение модели", "проект"), ("CV Lab", "группу кластеров"),
+            ("номер 99", "группу кластеров"), ("1–4", "Сколько GPU"),
+            ("-4", "положительное число"), ("4 GPU", "На какой срок"),
+            ("0 минут", "положительную длительность"),
+        ]:
+            self.assertIn(next_field, self.ask(reply)["answer"])
+        draft = self.ask("90 минут")["cards"][0]
+        self.assertEqual(draft["fields"]["Запрошено, GPU-ч"], "6")
+        self.assertEqual(draft["fields"]["Проект"], "CV Lab")
+        self.assertEqual(self.chat.data, previous)
+
+    def test_owned_request_list_filters_and_uses_existing_access_check(self):
+        result = self.ask("Покажи мои активные заявки")
+        self.assertEqual(result["suggestions"], ["REQ-024", "REQ-026"])
+        self.assertEqual(self.ask("REQ-101")["answer"], UNAVAILABLE)
+        self.assertEqual(self.ask("Покажи заявки в очереди")["suggestions"], ["REQ-024"])
+        self.assertEqual(self.ask("REQ-024")["cards"][0]["fields"]["Статус"], "В очереди")
+
+    def test_quota_and_capacity_followups_accept_short_replies(self):
+        self.assertEqual(self.ask("Какие квоты мне доступны?")["suggestions"], ["QA1", "QPUBLIC56"])
+        result = self.ask("QA1")
+        self.assertEqual(result["cards"][0]["fields"]["Доступно, GPU-ч"], "10")
+        self.assertEqual(self.ask("Где есть свободная видеокарта?")["suggestions"], ["Кластер 1", "Кластер 5"])
+        self.assertIn("недоступны", self.ask("2")["answer"])
+        self.assertIn("модель", self.ask("1")["answer"])
+        self.assertEqual(self.ask("A100")["cards"][0]["fields"]["Свободно GPU"], 2)
+
+    def test_launch_and_extension_intents_use_existing_facts(self):
+        self.assertTrue(self.ask("Проверь готовность к запуску")["needs_clarification"])
+        self.assertEqual(self.ask("REQ-024")["cards"][-1]["fields"]["Требуется, GPU-ч"], "8")
+        result = self.ask("Нужно продлить работу")
+        self.assertEqual(result["sources"][0]["title"], "Продление выделения")
+        self.assertTrue(self.ask("REQ-024")["sources"])
+
+    def test_reset_clears_fields_and_unrelated_messages_use_knowledge_search(self):
+        self.ask("Собери черновик заявки")
+        self.assertIn("Диалог сброшен", self.ask("Начать заново")["answer"])
+        self.assertNotIn("flow", self.session)
+        self.assertIn("нет подтверждённого правила", self.ask("Расскажи про океан")["answer"])
+        self.assertIn("ML-разработчик", self.ask("Как получить доступ к GPU?")["answer"])
+
+
+class RasaContract(unittest.TestCase):
+    def setUp(self):
+        self.local = IntentModel()
+        self.endpoint = "http://127.0.0.1:5005/model/parse"
+        self.rasa = RasaIntentModel(self.endpoint, self.local)
+
+    @staticmethod
+    def prediction(name, confidence):
+        return BytesIO(json.dumps({"intent": {"name": name, "confidence": confidence}}).encode())
+
+    def test_rasa_prediction_drives_dialogue_and_slots_stay_local(self):
+        session = {"user_id": "U-A"}
+        with patch.dict(os.environ, {"RASA_NLU_URL": self.endpoint}):
+            chat = Chat(model=StubModel())
+        with patch("rag_mvp.nlu.urlopen", return_value=self.prediction("draft", 0.94)) as transport:
+            result = chat.answer(session, "Открой анкету на вычисления")
+            self.assertIn("Для какой задачи", result["answer"])
+            request = transport.call_args.args[0]
+            self.assertEqual(request.full_url, self.endpoint)
+            self.assertEqual(request.method, "POST")
+            self.assertEqual(json.loads(request.data), {"text": "открой анкету на вычисления"})
+            self.assertIn("Как называется проект", chat.answer(session, "Обучение модели")["answer"])
+            self.assertIn("группу кластеров", chat.answer(session, "Условный проект")["answer"])
+            self.assertEqual(chat.answer(session, "Покажи REQ-101")["answer"], UNAVAILABLE)
+            transport.assert_called_once()
+
+    def test_rasa_backoff_for_low_confidence_unknown_label_and_bad_response(self):
+        replies = [self.prediction("help", 0.40), self.prediction("nlu_fallback", 0.96),
+                   self.prediction("unknown", 0.95), BytesIO(b"invalid JSON")]
+        with patch("rag_mvp.nlu.urlopen", side_effect=replies):
+            for _ in replies:
+                self.assertEqual(self.rasa.predict("Мои заявки"), "requests")
+        with patch("rag_mvp.nlu.urlopen", return_value=self.prediction("nlu_fallback", 0.9)):
+            self.assertEqual(self.rasa.predict("Покажи список моих обращений"), "requests")
+        with patch("rag_mvp.nlu.urlopen", side_effect=TimeoutError()):
+            self.assertEqual(self.rasa.predict("Мои квоты"), "quotas")
+
+    def test_calculation_parameters_keep_the_existing_router(self):
+        with patch.dict(os.environ, {"RASA_NLU_URL": self.endpoint}):
+            chat = Chat(model=StubModel())
+        with patch("rag_mvp.nlu.urlopen") as transport:
+            result = chat.answer({"user_id": "U-A"}, "Сколько нужно на 4 GPU на 2 часа?")
+            self.assertIn("8 GPU-ч", result["answer"])
+            transport.assert_not_called()
+
+    def test_export_uses_the_same_intent_labels_and_utf8_examples(self):
+        examples = json.loads(EXAMPLES.read_text(encoding="utf-8"))
+        result = export_examples(examples)
+        self.assertTrue(result.startswith("version: '3.1'"))
+        for intent, phrases in examples.items():
+            self.assertIn(f"  - intent: {intent}\n    examples: |", result)
+            for phrase in phrases:
+                self.assertIn(f"      - {phrase}\n", result)
 
 
 class ModelContract(unittest.TestCase):
