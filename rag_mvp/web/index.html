@@ -9,10 +9,11 @@
 </head>
 <body>
   <main>
-    <header>
-      <div>
-        <p class="eyebrow">Демонстрационные данные</p>
+    <header class="masthead">
+      <div class="masthead-copy">
+        <p class="mode">Демонстрационный режим</p>
         <h1>GPU-ассистент</h1>
+        <p class="intro">Заявки, квоты и доступность GPU</p>
       </div>
       <div class="profile">
         <label for="profile">Демо-профиль</label>
@@ -24,26 +25,44 @@
       </div>
     </header>
 
-    <section class="chat" aria-label="Чат с ассистентом">
-      <div id="messages" role="log" aria-live="polite"></div>
-      <div id="examples" aria-label="Примеры вопросов">
-        <button type="button">Собери черновик заявки</button>
-        <button type="button">Мои заявки</button>
-        <button type="button">Мои квоты</button>
-        <button type="button">Где есть свободные видеокарты?</button>
-        <button type="button" id="request-example" hidden>Почему REQ-024 в очереди?</button>
-        <button type="button">Посчитай 4 GPU на 2 часа</button>
-      </div>
-      <form id="chat-form">
-        <label for="message">Ваш вопрос</label>
-        <button type="button" id="reset-dialog">Сбросить диалог</button>
-        <div class="input-row">
-          <textarea id="message" maxlength="2000" rows="2" required disabled></textarea>
-          <button id="send" type="submit" disabled>Отправить</button>
+    <div class="workspace">
+      <aside class="scenarios" aria-labelledby="scenarios-title">
+        <h2 id="scenarios-title">Быстрые сценарии</h2>
+        <div id="examples">
+          <button type="button" data-prompt="Собери черновик заявки">Собрать черновик заявки</button>
+          <button type="button">Мои заявки</button>
+          <button type="button">Мои квоты</button>
+          <button type="button" data-prompt="Где есть свободные видеокарты?">Проверить доступность GPU</button>
+          <button type="button" data-prompt="Посчитай 4 GPU на 2 часа">Рассчитать GPU-часы</button>
+          <button type="button" id="request-example" hidden>Почему REQ-024 в очереди?</button>
         </div>
-      </form>
-      <p id="feedback" role="status" aria-live="polite"></p>
-    </section>
+      </aside>
+
+      <section class="chat" aria-labelledby="chat-title">
+        <div class="chat-heading">
+          <h2 id="chat-title">Диалог</h2>
+          <button type="button" id="reset-dialog" disabled>Сбросить диалог</button>
+        </div>
+        <div class="conversation">
+          <div id="welcome" class="welcome">
+            <div class="welcome-icon" aria-hidden="true"></div>
+            <h3 id="welcome-title">Начните с выбора профиля</h3>
+            <p id="welcome-text">Демо-профиль определяет, какие заявки и квоты видны в чате.</p>
+          </div>
+          <div id="messages" role="log" aria-live="polite" hidden></div>
+        </div>
+        <div class="composer">
+          <form id="chat-form">
+            <label for="message">Ваш вопрос</label>
+            <div class="input-row">
+              <textarea id="message" maxlength="2000" rows="2" required disabled placeholder="Выберите демо-профиль"></textarea>
+              <button id="send" type="submit" disabled>Отправить <span aria-hidden="true">↑</span></button>
+            </div>
+          </form>
+          <p id="feedback" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+    </div>
   </main>
 </body>
 </html>

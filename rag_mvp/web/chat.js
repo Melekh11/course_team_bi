@@ -6,6 +6,13 @@ const form = document.querySelector("#chat-form");
 const input = document.querySelector("#message");
 const send = document.querySelector("#send");
 const messages = document.querySelector("#messages");
+const welcome = document.querySelector("#welcome");
+const welcomeTitle = document.querySelector("#welcome-title");
+const welcomeText = document.querySelector("#welcome-text");
+const examples = document.querySelector("#examples");
+const snapshotDate = new Intl.DateTimeFormat("ru-RU", {
+  dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Moscow",
+});
 const reset = document.querySelector("#reset-dialog");
 const feedback = document.querySelector("#feedback");
 let userId = null;
@@ -28,8 +35,15 @@ function setProfile(value) {
   requestExample.hidden = value !== "U-A";
   reset.disabled = input.disabled = send.disabled = !value;
   input.value = "";
+  input.placeholder = value ? "Например, можно ли запустить мою заявку?" : "Выберите демо-профиль";
   messages.replaceChildren();
-  feedback.textContent = value ? "" : "Выберите демо-профиль, чтобы открыть чат.";
+  messages.hidden = true;
+  welcome.hidden = false;
+  welcomeTitle.textContent = value ? "С чего начнём?" : "Начните с выбора профиля";
+  welcomeText.textContent = value
+    ? "Выберите быстрый сценарий или задайте свой вопрос."
+    : "Демо-профиль определяет, какие заявки и квоты видны в чате.";
+  feedback.textContent = "";
 }
 
 function element(tag, text) {
@@ -43,7 +57,10 @@ function addMessage(author, text) {
   block.className = author === "Вы" ? "user" : "assistant";
   block.append(element("h2", author));
   if (text) block.append(element("p", text));
+  welcome.hidden = true;
+  messages.hidden = false;
   messages.append(block);
+  messages.scrollTop = messages.scrollHeight;
   return block;
 }
 
@@ -58,15 +75,24 @@ function render(result) {
       fields.append(element("dt", name), element("dd", value));
     }
     section.append(fields);
-    if (card.as_of) section.append(element("small", card.as_of));
+    if (card.as_of) {
+      const date = new Date(card.as_of);
+      const stamp = element("time", Number.isNaN(date.getTime()) ? card.as_of : snapshotDate.format(date) + " МСК");
+      stamp.dateTime = card.as_of;
+      section.append(stamp);
+    }
     block.append(section);
   }
   if (result.sources.length) {
+    const sources = document.createElement("details");
+    sources.className = "sources";
+    sources.append(element("summary", `Источники · ${result.sources.length}`));
     const list = document.createElement("ul");
     for (const source of result.sources) {
       list.append(element("li", [source.title, source.path, source.locator].join(" · ")));
     }
-    block.append(element("h3", "Источники"), list);
+    sources.append(list);
+    block.append(sources);
   }
   if (Array.isArray(result.suggestions) && result.suggestions.length) {
     const suggestions = document.createElement("div");
@@ -80,7 +106,7 @@ function render(result) {
     }
     block.append(suggestions);
   }
-  block.scrollIntoView({block: "nearest"});
+  messages.scrollTop = messages.scrollHeight;
 }
 
 profile.addEventListener("change", async () => {
@@ -97,9 +123,15 @@ profile.addEventListener("change", async () => {
   }
 });
 
-document.querySelector("#examples").addEventListener("click", (event) => {
-  if (event.target.tagName !== "BUTTON" || input.disabled) return;
-  input.value = event.target.textContent;
+examples.addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  if (!userId) {
+    profile.focus();
+    return;
+  }
+  if (input.disabled) return;
+  input.value = button.dataset.prompt || button.textContent;
   input.focus();
 });
 
@@ -116,6 +148,10 @@ async function submitMessage(message) {
     feedback.textContent = "";
   } catch (error) {
     sent.remove();
+    if (!messages.children.length) {
+      messages.hidden = true;
+      welcome.hidden = false;
+    }
     input.value = message;
     feedback.textContent = error.message + " Повторите отправку.";
     for (const button of previousSuggestions) button.disabled = false;
