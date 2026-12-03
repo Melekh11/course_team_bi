@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GPU-ассистент</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/chat.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <p class="eyebrow">Демонстрационные данные</p>
+        <h1>GPU-ассистент</h1>
+      </div>
+      <div class="profile">
+        <label for="profile">Демо-профиль</label>
+        <select id="profile">
+          <option value="">Выберите профиль</option>
+          <option value="U-A">Команда A1 · U-A</option>
+          <option value="U-B">Команда B1 · U-B</option>
+        </select>
+      </div>
+    </header>
+
+    <section class="chat" aria-label="Чат с ассистентом">
+      <div id="messages" role="log" aria-live="polite"></div>
+      <div id="examples" aria-label="Примеры вопросов">
+        <button type="button">Как получить доступ к GPU?</button>
+        <button type="button" id="request-example" hidden>Почему REQ-024 в очереди?</button>
+        <button type="button">Посчитай 4 GPU на 2 часа</button>
+      </div>
+      <form id="chat-form">
+        <label for="message">Ваш вопрос</label>
+        <div class="input-row">
+          <textarea id="message" maxlength="2000" rows="2" required disabled></textarea>
+          <button id="send" type="submit" disabled>Отправить</button>
+        </div>
+      </form>
+      <p id="feedback" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+</body>
+</html>

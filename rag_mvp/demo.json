@@ -1,0 +1,30 @@
+{
+  "as_of": "2026-11-30T18:00:00+03:00",
+  "period": "2026-11",
+  "users": {
+    "U-A": {"display_name": "Сотрудник команды A1", "team_id": "A1", "allowed_cluster_ids": [1, 5], "allowed_quota_ids": ["QA1", "QPUBLIC56"]},
+    "U-B": {"display_name": "Сотрудник команды B1", "team_id": "B1", "allowed_cluster_ids": [2, 5], "allowed_quota_ids": ["QB1", "QPUBLIC56"]}
+  },
+  "requests": {
+    "REQ-024": {"owner_id": "U-A", "kind": "launch", "status": "queued", "status_at": "2026-11-30T17:40:00+03:00", "cluster_id": 1, "gpu_model": "A100", "gpu_count": 4, "duration_minutes": 120, "quota_id": "QA1", "reason_code": "GPU_INSUFFICIENT", "reason_text": "На кластере недостаточно свободных GPU подходящей модели.", "queued_at": "2026-11-30T17:40:00+03:00", "wait_estimate": null},
+    "REQ-025": {"owner_id": "U-A", "kind": "access", "status": "rejected", "status_at": "2026-11-30T17:55:00+03:00", "cluster_id": 5, "gpu_model": "A100", "gpu_count": 4, "duration_minutes": 180, "quota_id": "QPUBLIC56", "reason_code": "HARD_CAP_EXCEEDED", "reason_text": "Запрошенные 12 GPU-ч превышают демонстрационный предел 10 GPU-ч.", "queued_at": null, "wait_estimate": null},
+    "REQ-026": {"owner_id": "U-A", "kind": "access", "status": "under_review", "status_at": "2026-11-30T17:50:00+03:00", "cluster_id": 1, "gpu_model": "A100", "gpu_count": 1, "duration_minutes": 60, "quota_id": "QA1", "reason_code": "AUTO_THRESHOLD_REACHED", "reason_text": "Запрошен 1 GPU-ч. Объём равен демонстрационному порогу автоодобрения в 1 GPU-ч.", "queued_at": null, "wait_estimate": null},
+    "REQ-101": {"owner_id": "U-B", "kind": "launch", "status": "running", "status_at": "2026-11-30T17:30:00+03:00", "cluster_id": 2, "gpu_model": "A100", "gpu_count": 2, "duration_minutes": 120, "quota_id": "QB1", "reason_code": null, "reason_text": null, "queued_at": null, "wait_estimate": null}
+  },
+  "quota_snapshots": {
+    "QA1": {"scope": "Команда A1", "cluster_ids": [1], "period": "2026-11", "limit_gpu_hours": 200, "used_gpu_hours": 190, "active_reserved_gpu_hours": 0, "auto_approval_mode": "percent_of_remaining", "auto_approval_value": 10, "hard_cap_gpu_hours": null, "as_of": "2026-11-30T18:00:00+03:00"},
+    "QB1": {"scope": "Команда B1", "cluster_ids": [2], "period": "2026-11", "limit_gpu_hours": 120, "used_gpu_hours": 55, "active_reserved_gpu_hours": 4, "auto_approval_mode": "fixed", "auto_approval_value": 3, "hard_cap_gpu_hours": null, "as_of": "2026-11-30T18:00:00+03:00"},
+    "QPUBLIC56": {"scope": "Общекорпоративная квота", "cluster_ids": [5, 6], "period": "2026-11", "limit_gpu_hours": 300, "used_gpu_hours": 200, "active_reserved_gpu_hours": 20, "auto_approval_mode": "corporate_auto", "auto_approval_value": null, "hard_cap_gpu_hours": 10, "as_of": "2026-11-30T18:00:00+03:00"}
+  },
+  "capacity_snapshots": [
+    {"cluster_id": 1, "gpu_model": "A100", "healthy_gpu_count": 6, "free_gpu_count": 2, "as_of": "2026-11-30T18:00:00+03:00"},
+    {"cluster_id": 2, "gpu_model": "A100", "healthy_gpu_count": 8, "free_gpu_count": 4, "as_of": "2026-11-30T18:00:00+03:00"},
+    {"cluster_id": 5, "gpu_model": "A100", "healthy_gpu_count": 4, "free_gpu_count": 0, "as_of": "2026-11-30T18:00:00+03:00"}
+  ],
+  "request_events": [
+    {"event_id": "EV-024", "request_id": "REQ-024", "attempt_id": "TRY-024", "event_type": "queued", "occurred_at": "2026-11-30T17:40:00+03:00", "reason_code": "GPU_INSUFFICIENT", "reason_text": "На кластере недостаточно свободных GPU подходящей модели.", "rule_version": "demo-v1"},
+    {"event_id": "EV-025", "request_id": "REQ-025", "attempt_id": null, "event_type": "rejected", "occurred_at": "2026-11-30T17:55:00+03:00", "reason_code": "HARD_CAP_EXCEEDED", "reason_text": "Запрошенные 12 GPU-ч превышают демонстрационный предел 10 GPU-ч.", "rule_version": "demo-v1"},
+    {"event_id": "EV-026", "request_id": "REQ-026", "attempt_id": null, "event_type": "under_review", "occurred_at": "2026-11-30T17:50:00+03:00", "reason_code": "AUTO_THRESHOLD_REACHED", "reason_text": "Запрошен 1 GPU-ч. Объём равен демонстрационному порогу автоодобрения в 1 GPU-ч.", "rule_version": "demo-v1"},
+    {"event_id": "EV-101", "request_id": "REQ-101", "attempt_id": "TRY-101", "event_type": "running", "occurred_at": "2026-11-30T17:30:00+03:00", "reason_code": null, "reason_text": null, "rule_version": "demo-v1"}
+  ]
+}

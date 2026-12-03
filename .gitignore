@@ -1,3 +1,6 @@
 .DS_Store
 *.drawio.bkp
 *.drawio.dtmp
+
+# Local Python bytecode
+__pycache__/
